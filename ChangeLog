@@ -1,5 +1,18 @@
 2026-11-09 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/Additions/Unicode.m: GSFromUnicode(): compute the size of
+	the conversion tables with sizeof() instead of separate constants;
+	the NeXTSTEP one said 128 entries for a table of 121.
+	* Source/Additions/unicode/nextstep.h:
+	* Source/Additions/unicode/cyrillic.h:
+	* Source/Additions/unicode/latin2.h:
+	* Source/Additions/unicode/latin9.h:
+	* Source/Additions/unicode/thai.h: Remove the table size constants.
+	* Tests/base/NSString/nextstep-from-unicode.m: Test conversion of
+	every character to NeXTSTEP.
+
+2026-11-09 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/Additions/Unicode.m: GSToUnicode(): fail for bytes beyond
 	the end of the NeXTSTEP (0xfe, 0xff) and other conversion tables
 	instead of reading past them, reject GSM 03.38 bytes above 0x7f, and
