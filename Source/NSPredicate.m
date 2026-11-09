@@ -3759,6 +3759,10 @@ do { \
 
 - (NSString *) description
 {
+  NSMutableString	*s;
+  NSUInteger		count;
+  NSUInteger		i;
+
   if (nil != _op && 1 == [_args count])
     {
       GSFunctionExpression      *a0 = [_args objectAtIndex: 0];
@@ -3791,7 +3795,23 @@ do { \
 
       return [NSString stringWithFormat: @"%@ %@ %@", a0, _op, a1];
     }
-  return [NSString stringWithFormat: @"%@(%@)", [self function], _args];
+
+  /* Not the description of the _args array: that would quote and escape
+   * the description of each argument again at every level of nesting,
+   * making the result grow exponentially.
+   */
+  s = [NSMutableString stringWithFormat: @"%@(", [self function]];
+  count = [_args count];
+  for (i = 0; i < count; i++)
+    {
+      if (i > 0)
+	{
+	  [s appendString: @", "];
+	}
+      [s appendString: [[_args objectAtIndex: i] description]];
+    }
+  [s appendString: @")"];
+  return s;
 }
 
 - (NSString *) function
