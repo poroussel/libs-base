@@ -37,6 +37,7 @@
 #import "Foundation/NSData.h"
 #import "Foundation/NSGeometry.h"
 #import "GSPThread.h"
+#import "GSPrivate.h"
 
 #include <ctype.h>
 
@@ -172,6 +173,20 @@ isValidArchivedType(const char *t)
     }
   t = skipArchivedType(t, 0);
   return (NULL != t && '\0' == *t) ? YES : NO;
+}
+
+/* Raise an exception if a length read from an archive is more than what
+ * remains in the archive, before allocating memory for it.
+ */
+static void
+checkLength(NSCoder *coder, unsigned length, const char *what)
+{
+  if (GSPrivateCoderCanHold(coder, length) == NO)
+    {
+      [NSException raise: NSInvalidArgumentException
+		  format: @"-[NSValue initWithCoder:] %s length (%u)"
+		    @" exceeds the remaining data", what, length];
+    }
 }
 
 @interface	GSPlaceholderValue : NSValue
@@ -677,6 +692,7 @@ static gs_mutex_t               placeholderLock = GS_MUTEX_INIT_STATIC;
   int		ver;
 
   [coder decodeValueOfObjCType: @encode(unsigned) at: &size];
+  checkLength(coder, size, "type");
   /*
    * For almost all type encodings, we can use space on the stack,
    * but to handle exceptionally large ones (possibly some huge structs)
@@ -820,6 +836,7 @@ static gs_mutex_t               placeholderLock = GS_MUTEX_INIT_STATIC;
 	      unsigned char	*data;
 
 	      [coder decodeValueOfObjCType: @encode(unsigned) at: &size];
+	      checkLength(coder, size, "data");
 	      data = (void *)NSZoneMalloc(NSDefaultMallocZone(), size);
 	      [coder decodeArrayOfObjCType: @encode(unsigned char)
 				     count: size
@@ -885,6 +902,7 @@ static gs_mutex_t               placeholderLock = GS_MUTEX_INIT_STATIC;
 	  unsigned char	data[tsize];
 
 	  [coder decodeValueOfObjCType: @encode(unsigned) at: &size];
+	  checkLength(coder, size, "data");
 	  {
 	    /* size is decoded from the (untrusted) archive, so the serialized
 	     * buffer is heap allocated, as in the tsize > 64 case below, rather
@@ -912,6 +930,7 @@ static gs_mutex_t               placeholderLock = GS_MUTEX_INIT_STATIC;
 
 	  data = (void *)NSZoneMalloc(NSDefaultMallocZone(), tsize);
 	  [coder decodeValueOfObjCType: @encode(unsigned) at: &size];
+	  checkLength(coder, size, "data");
 	  {
 	    void	*serialized;
 
