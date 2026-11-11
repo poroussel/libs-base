@@ -1,5 +1,14 @@
 2026-11-11 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/Additions/GSObjCRuntime.m: GSProtocolFromName(): look the
+	protocol cache up with the lock held, since other threads may grow
+	it at any time; return nil for a NULL name instead of crashing.
+	* Tests/base/GSObjCRuntime/TestInfo:
+	* Tests/base/GSObjCRuntime/protocols.m: New tests for protocol
+	lookups, including concurrent ones.
+
+2026-11-11 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/Additions/GSObjCRuntime.m: GSObjCGetVal(): for types with
 	no conversion, call the method only when it really returns an object
 	(objc_get_slot() returns the same static structure on each call, so

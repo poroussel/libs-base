@@ -775,8 +775,17 @@ GSProtocolFromName(const char *name)
   GSIMapNode node;
   Protocol *p;
 
+  if (name == 0)
+    {
+      return nil;
+    }
   gs_init_protocol_lock();
 
+  /* The map is not thread safe: another thread may be adding to it at
+   * any time, and growing it frees its old bucket array, so it may only
+   * be read with the lock held.
+   */
+  GS_MUTEX_LOCK(protocol_by_name_lock);
   node = GSIMapNodeForKey(&protocol_by_name, (GSIMapKey) name);
   if (node)
     {
@@ -784,28 +793,17 @@ GSProtocolFromName(const char *name)
     }
   else
     {
-      GS_MUTEX_LOCK(protocol_by_name_lock);
-      node = GSIMapNodeForKey(&protocol_by_name, (GSIMapKey) name);
-
-      if (node)
+      p = objc_getProtocol(name);
+      if (p)
 	{
-	  p = node->value.ptr;
+	  /* Use the protocol's name to save us from allocating
+	     a copy of the parameter 'name'.  */
+	  GSIMapAddPairNoRetain(&protocol_by_name,
+	    (GSIMapKey)(void*)protocol_getName(p),
+	    (GSIMapVal)(void*)p);
 	}
-      else
-	{
-	  p = objc_getProtocol(name);
-	  if (p)
-	    {
-	      /* Use the protocol's name to save us from allocating
-		 a copy of the parameter 'name'.  */
-	      GSIMapAddPairNoRetain(&protocol_by_name,
-	        (GSIMapKey)(void*)protocol_getName(p),
-		(GSIMapVal)(void*)p);
-	    }
-	}
-      GS_MUTEX_UNLOCK(protocol_by_name_lock);
-
     }
+  GS_MUTEX_UNLOCK(protocol_by_name_lock);
 
   return p;
 }
