@@ -1,5 +1,13 @@
 2026-11-11 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/Additions/GSObjCRuntime.m: GSObjCSetVal(): refuse a value
+	whose type does not match a structure variable or argument instead
+	of copying all of it with -getValue: past the variable.
+	* Tests/base/KVC/struct-type-mismatch.m: Test setting structures
+	with values of other types.
+
+2026-11-11 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/GSString.m: ([GSPlaceholderString -initWithString:]) Copy the
 	characters of literal and tiny strings directly, into 8-bit storage
 	when they fit.

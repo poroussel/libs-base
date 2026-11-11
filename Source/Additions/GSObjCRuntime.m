@@ -1861,7 +1861,24 @@ GSObjCSetVal(NSObject *self, const char *key, id val, SEL sel,
             else
               {
 		NSUInteger	size;
+		const char	*vtype = NULL;
 
+		/* -getValue: copies as many bytes as the value holds, so
+		 * the value must have the type of the variable or argument,
+		 * or we would write past it.
+		 */
+		if ([val respondsToSelector: @selector(objCType)])
+		  {
+		    vtype = [val objCType];
+		  }
+		if (vtype == NULL || GSSelectorTypesMatch(vtype, type) == NO)
+		  {
+		    [NSException raise: NSInvalidArgumentException
+				format: @"key-value set for key '%s' needs a"
+		      @" value of type %s, not %@", key, type,
+		      (vtype == NULL ? (id)[val class]
+			: (id)[NSString stringWithUTF8String: vtype])];
+		  }
 		NSGetSizeAndAlignment(type, &size, NULL);
                 if (sel == 0)
                   {
