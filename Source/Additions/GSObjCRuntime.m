@@ -911,8 +911,11 @@ GSObjCAddClassBehavior(Class receiver, Class behavior)
       free(methods);
     }
 
-  /* Add behavior's superclass, if not already there. */
-  if (!GSObjCIsKindOf(receiver, behavior_super_class))
+  /* Add behavior's superclass, if not already there (a root class has
+   * none: GSObjCIsKindOf() is never true for Nil, so we must stop here).
+   */
+  if (behavior_super_class != Nil
+    && !GSObjCIsKindOf(receiver, behavior_super_class))
     {
       GSObjCAddClassBehavior (receiver, behavior_super_class);
     }
