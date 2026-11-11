@@ -1,5 +1,15 @@
 2026-11-11 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/unix/GSRunLoopCtxt.m: setPollfd(): trust a recorded
+	position only when it designates an entry in use for the same
+	descriptor, so that the shared position table no longer has to be
+	shrunk, grown and refilled before each poll (which cost time in
+	proportion to the highest watched descriptor); grow it by doubling.
+	* Tests/base/NSRunLoop/watcher-changes.m: Test watchers changing
+	between passes, high descriptors and nested runs.
+
+2026-11-11 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/Additions/GSObjCRuntime.m: GSObjCAddClassBehavior(): stop
 	at a root class instead of recursing with Nil forever.
 	* Tests/base/GSObjCRuntime/behavior.m: Test adding behaviors,
