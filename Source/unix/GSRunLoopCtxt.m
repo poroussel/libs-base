@@ -30,8 +30,8 @@
 
 #ifdef  HAVE_POLL_F
 typedef struct {
-  int   	limit;
-  int 		*index;		// Position of each fd in pollfds, or -1
+  int   	limit;		// Number of entries in index
+  int 		*index;		// Position of each fd in some pollfds
   unsigned	refcount;
 } pollextra;
 #endif
@@ -162,6 +162,15 @@ typedef struct {
 
 #ifdef	HAVE_POLL_F
 
+/* Add event to the events polled for fd, giving fd an entry in the
+ * context's pollfds if it does not have one yet.
+ * The shared index table records, for each descriptor, the position of
+ * its entry.  It is never cleared: a recorded position is only trusted
+ * if it is within the entries in use and that entry is for the same
+ * descriptor, so stale positions (from an earlier poll, or from
+ * another context of the loop) are harmless, and preparing a poll
+ * costs nothing for descriptors which are not watched.
+ */
 static void setPollfd(int fd, int event, GSRunLoopCtxtUnix *ctxt)
 {
   int		index;
@@ -174,27 +183,24 @@ static void setPollfd(int fd, int event, GSRunLoopCtxtUnix *ctxt)
     }
   if (fd >= pe->limit)
     {
-      int oldfd_limit = pe->limit;
+      int	oldfd_limit = pe->limit;
+      int	newfd_limit = (oldfd_limit < 64) ? 64 : oldfd_limit;
 
-      pe->limit = fd + 1;
-      if (pe->index == 0)
+      while (newfd_limit <= fd)
 	{
-	  pe->index = NSZoneMalloc(NSDefaultMallocZone(),
-	    pe->limit * sizeof(*(pe->index)));
+	  newfd_limit *= 2;
 	}
-      else
-	{
-	  pe->index = NSZoneRealloc(NSDefaultMallocZone(),
-	    pe->index, pe->limit * sizeof(*(pe->index)));
-	}
-      do
+      pe->index = NSZoneRealloc(NSDefaultMallocZone(),
+	pe->index, newfd_limit * sizeof(*(pe->index)));
+      while (oldfd_limit < newfd_limit)
 	{
 	  pe->index[oldfd_limit++] = -1;
 	}
-      while (oldfd_limit < pe->limit);
+      pe->limit = newfd_limit;
     }
   index = pe->index[fd];
-  if (index == -1)
+  if (index < 0 || (unsigned)index >= ctxt->pollfds_count
+    || pollfds[index].fd != fd)
     {
       if (ctxt->pollfds_count >= ctxt->pollfds_capacity)
 	{
@@ -280,7 +286,6 @@ static void setPollfd(int fd, int event, GSRunLoopCtxtUnix *ctxt)
 	}
     }
   pollfds_count = 0;
-  ((pollextra*)loop->sharedContextInfo)->limit = 0;
 
   /* Watch for signals from other threads or libdispatch.
    */
