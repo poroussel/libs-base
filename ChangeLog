@@ -1,5 +1,12 @@
 2026-11-11 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/Additions/GSObjCRuntime.m: GSObjCAddClassBehavior(): stop
+	at a root class instead of recursing with Nil forever.
+	* Tests/base/GSObjCRuntime/behavior.m: Test adding behaviors,
+	including root classes.
+
+2026-11-11 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/Additions/GSObjCRuntime.m: GSProtocolFromName(): look the
 	protocol cache up with the lock held, since other threads may grow
 	it at any time; return nil for a NULL name instead of crashing.
