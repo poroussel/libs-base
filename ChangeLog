@@ -1,5 +1,15 @@
 2026-11-11 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/Additions/GSObjCRuntime.m: GSObjCGetVal(): for types with
+	no conversion, call the method only when it really returns an object
+	(objc_get_slot() returns the same static structure on each call, so
+	the check always passed), and not at all for direct access to an
+	instance variable (no selector, which crashed).
+	* Tests/base/KVC/getval-other-types.m: Test getting values of types
+	which have no conversion.
+
+2026-11-11 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/Additions/GSObjCRuntime.m: GSObjCSetVal(): refuse a value
 	whose type does not match a structure variable or argument instead
 	of copying all of it with -getValue: past the variable.

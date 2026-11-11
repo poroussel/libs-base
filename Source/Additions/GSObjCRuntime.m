@@ -54,11 +54,6 @@
 #include <stdio.h>
 #include <ctype.h>
 
-#ifdef __GNUSTEP_RUNTIME__
-GS_IMPORT
-extern struct objc_slot	*objc_get_slot(Class, SEL);
-#endif
-
 #ifdef NeXT_Foundation_LIBRARY
 @interface NSObject (MissingFromMacOSX)
 + (IMP) methodForSelector: (SEL)aSelector;
@@ -1414,21 +1409,35 @@ GSObjCGetVal(NSObject *self, const char *key, SEL sel,
 
 	  default:
 #ifdef __GNUSTEP_RUNTIME__
-	    {
-	      Class		cls;
-	      struct objc_slot	*type_slot;
-	      SEL		typed;
-	      struct objc_slot	*slot;
+	    /* The signature may come from a selector with other types than
+	     * the method has: if the method itself returns an object and
+	     * takes no arguments (has the types of -retain), call it.
+	     * There is no method for direct access to a variable.
+	     * NB. Do not use objc_get_slot() here: it returns the same
+	     * static structure on each call.
+	     */
+	    if (sel != 0)
+	      {
+		Class		cls = [self class];
+		Method		method;
+		Method		model;
+		const char	*types;
+		const char	*modelTypes;
 
-	      cls = [self class];
-	      type_slot = objc_get_slot(cls, @selector(retain));
-	      typed = GSSelectorFromNameAndTypes(sel_getName(sel), NULL);
-	      slot = objc_get_slot(cls, typed);
-	      if (strcmp(slot->types, type_slot->types) == 0)
-		{
-		  return slot->method(self, typed);
-		}
-	    }
+		method = class_getInstanceMethod(cls,
+		  GSSelectorFromNameAndTypes(sel_getName(sel), NULL));
+		model = class_getInstanceMethod(cls, @selector(retain));
+		if (method != NULL && model != NULL
+		  && (types = method_getTypeEncoding(method)) != NULL
+		  && (modelTypes = method_getTypeEncoding(model)) != NULL
+		  && GSSelectorTypesMatch(types, modelTypes) == YES)
+		  {
+		    id	(*imp)(id, SEL);
+
+		    imp = (id (*)(id, SEL))method_getImplementation(method);
+		    return (*imp)(self, method_getName(method));
+		  }
+	      }
 #endif
 	    val = [self valueForUndefinedKey:
 	      [NSString stringWithUTF8String: key]];
