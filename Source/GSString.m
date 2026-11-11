@@ -1831,10 +1831,51 @@ fixBOM(unsigned char **bytes, NSUInteger*length, BOOL *owned,
   unsigned	length;
   Class		c;
   GSStr		me;
+  GSDirectChars	d;
+  unsigned char	tiny[8];
 
   if (string == nil)
     [NSException raise: NSInvalidArgumentException
 		format: @"GSPlaceholderString-initWithString: given nil string"];
+  /* For a literal or tiny string, copy the characters directly.
+   * NB. This method must always return one of our concrete string classes
+   * (never a tiny string or a literal) because other code (NSScanner)
+   * uses it to get a string whose instance variables it can access.
+   */
+  if (directChars(string, &d, tiny))
+    {
+      unsigned	i;
+
+      if (d.c != 0)
+	{
+	  /* ASCII is a subset of the internal encoding.
+	   */
+	  me = (GSStr)newCInline(d.count, myZone);
+	  memcpy(me->_contents.c, d.c, d.count);
+	  return (id)me;
+	}
+      else
+	{
+	  /* Keep UTF-16 characters in the internal 8-bit encoding if they
+	   * fit (as -initWithBytes:length:encoding: does), so that the copy
+	   * is smaller and faster to use.
+	   */
+	  if (fitsInternal(d.u, d.count))
+	    {
+	      me = (GSStr)newCInline(d.count, myZone);
+	      for (i = 0; i < d.count; i++)
+		{
+		  me->_contents.c[i] = (unsigned char)d.u[i];
+		}
+	    }
+	  else
+	    {
+	      me = (GSStr)newUInline(d.count, myZone);
+	      memcpy(me->_contents.u, d.u, d.count * sizeof(unichar));
+	    }
+	  return (id)me;
+	}
+    }
   if (NO == [string isKindOfClass: NSStringClass])	// may be proxy
     [NSException raise: NSInvalidArgumentException
 		format: @"-initWithString: given non-string object"];
