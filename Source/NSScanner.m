@@ -1109,7 +1109,13 @@ typedef GSString	*ivars;
 	      while (_scanLocation < myLength()
 		&& (c = mySevenBit(_scanLocation)) >= '0' && c <= '9')
 		{
-		  exponent = exponent * 10 + (c - '0');
+		  /* Stop accumulating (but keep scanning digits) once the
+		   * exponent is far out of range, so it cannot overflow.
+		   */
+		  if (exponent < 100000000)
+		    {
+		      exponent = exponent * 10 + (c - '0');
+		    }
 		  _scanLocation++;
 		}
 	    }
