@@ -1,5 +1,12 @@
 2026-11-11 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/GSString.m: ([GSMutableString -setString:]) Discard the cached
+	hash when the new string is empty.
+	* Tests/base/NSMutableString/empty-hash.m: Test the hash of a string
+	which has been emptied.
+
+2026-11-11 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/GSString.m: getCStringE_u(): for NSUnicodeStringEncoding,
 	copy whole characters only, so that an odd maxLength no longer reads
 	a byte past the characters and returns a garbage character; return
