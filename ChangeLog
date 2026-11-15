@@ -1,5 +1,11 @@
 2026-11-11 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/Additions/GSObjCRuntime.m: GSObjCPrint(): print the variable
+	whose name is given, not all the others.
+	* Tests/base/GSObjCRuntime/print.m: Test it with and without a name.
+
+2026-11-11 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/Additions/GSObjCRuntime.m: GSObjCAddClassBehavior(): stop
 	at a root class instead of recursing with Nil forever.
 	* Tests/base/GSObjCRuntime/behavior.m: Test adding behaviors,

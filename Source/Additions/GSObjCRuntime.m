@@ -2174,7 +2174,7 @@ GSObjCPrint(void *base, void *item)
 	    {
 	      fprintf(fptr, "  (%ld) %s", (long)offset, name);
 	    }
-	  else if (strcmp(item, name) == 0)
+	  else if (strcmp(item, name) != 0)
 	    {
 	      continue;	// not a match
 	    }
