@@ -1,5 +1,13 @@
 2026-11-09 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/NSData.m: encodebase64(): do not add a line ending after the
+	last line, where the padding then overwrote it instead of the last
+	characters.
+	* Tests/base/NSData/base64-line-boundary.m: Test data of lengths which
+	fill the last line.
+
+2026-11-09 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/Additions/Unicode.m: GSToUnicode(): fail for bytes beyond
 	the end of the NeXTSTEP (0xfe, 0xff) and other conversion tables
 	instead of reading past them, reject GSM 03.38 bytes above 0x7f, and
