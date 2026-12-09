@@ -146,6 +146,10 @@ seedgen_OBJC_FILES = seedgen.m
 
 # Inputs for the character set bitmaps are larger than the default.
 fuzz_charset_MAXLEN = 40000
+# The ports read in blocks of 8192 bytes: allow inputs filling more
+# than one.
+fuzz_socketport_MAXLEN = 20000
+fuzz_messageport_MAXLEN = 20000
 
 include $(GNUSTEP_MAKEFILES)/tool.make
 

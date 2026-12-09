@@ -2,6 +2,7 @@
  * Usage: seedgen <outdir>   (creates <outdir>/<harness>/ subdirectories)
  */
 #import <Foundation/Foundation.h>
+#import <GNUstepBase/GSXML.h>
 
 static NSString	*outDir;
 
@@ -22,6 +23,100 @@ static NSData *
 utf8(NSString *s)
 {
   return [s dataUsingEncoding: NSUTF8StringEncoding];
+}
+
+/* The data a Distributed Objects port sends on a connection: items made
+ * of a header (type and length, big endian) and the item's bytes.
+ */
+static void
+item(NSMutableData *m, uint32_t type, const void *bytes, uint32_t length)
+{
+  uint32_t	h[2];
+
+  h[0] = NSSwapHostIntToBig(type);
+  h[1] = NSSwapHostIntToBig(length);
+  [m appendBytes: h length: sizeof(h)];
+  [m appendBytes: bytes length: length];
+}
+
+/* A message: a header item with the message id, the number of items
+ * and the first data, then the other items.
+ */
+static void
+message(NSMutableData *m, uint32_t mId, uint32_t nItems, NSData *first)
+{
+  NSMutableData	*h = [NSMutableData data];
+  uint32_t	v[2];
+
+  v[0] = NSSwapHostIntToBig(mId);
+  v[1] = NSSwapHostIntToBig(nItems);
+  [h appendBytes: v length: sizeof(v)];
+  [h appendData: first];
+  item(m, 3, [h bytes], [h length]);		/* GSP_HEAD */
+}
+
+/* A port item: NSSocketPort sends its TCP port number (big endian) and
+ * host address, NSMessagePort a version byte and its socket path.
+ */
+static void
+socketPortItem(NSMutableData *m, uint16_t num, const char *addr)
+{
+  NSMutableData	*p = [NSMutableData data];
+  uint16_t	n = NSSwapHostShortToBig(num);
+
+  [p appendBytes: &n length: 2];
+  [p appendBytes: addr length: strlen(addr) + 1];
+  item(m, 1, [p bytes], [p length]);		/* GSP_PORT */
+}
+
+static void
+messagePortItem(NSMutableData *m, const char *path)
+{
+  NSMutableData	*p = [NSMutableData data];
+  unsigned char	version = 0;
+
+  [p appendBytes: &version length: 1];
+  [p appendBytes: path length: strlen(path) + 1];
+  item(m, 1, [p bytes], [p length]);		/* GSP_PORT */
+}
+
+/* The same contents, for both kinds of port. */
+static void
+putPortSeeds(NSString *name, NSData *coded)
+{
+  int	kind;
+
+  for (kind = 0; kind < 2; kind++)
+    {
+      NSMutableData	*m = [NSMutableData data];
+      NSString		*h = (kind == 0 ? @"fuzz_socketport"
+	: @"fuzz_messageport");
+
+      if (kind == 0)
+	socketPortItem(m, 4321, "127.0.0.1");
+      else
+	messagePortItem(m, "/tmp/NSMessagePort/ports/fuzz.1");
+      if (coded == nil)
+	{
+	  NSData	*d = [NSData dataWithBytes: "data" length: 4];
+
+	  /* A message of five items: header with data, empty data,
+	   * data, a port, and data again; then a second message.
+	   */
+	  message(m, 7, 5, d);
+	  item(m, 2, "", 0);			/* GSP_DATA */
+	  item(m, 2, "abcdef", 6);
+	  if (kind == 0)
+	    socketPortItem(m, 1234, "");
+	  else
+	    messagePortItem(m, "/tmp/NSMessagePort/ports/fuzz.2");
+	  item(m, 2, "z", 1);
+	  message(m, 8, 1, d);
+	}
+      else
+	message(m, 1, 1, coded);
+      put(h, name, m);
+    }
 }
 
 int
@@ -135,9 +230,144 @@ main(int argc, char **argv)
 	put(@"fuzz_portcoder", [NSString stringWithFormat: @"%lu",
 	  (unsigned long)i], [d subdataWithRange:
 	  NSMakeRange(r, [d length] - r)]);
+	putPortSeeds([NSString stringWithFormat: @"%lu", (unsigned long)i],
+	  [d subdataWithRange: NSMakeRange(r, [d length] - r)]);
       }
       [c release];
     }
+
+  putPortSeeds(@"items", nil);
+
+  /* NSSerializer: the first byte chooses how NSDeserializer is called
+   * (see fuzz_serializer.m).  NSSerializer only takes strings, data,
+   * arrays and dictionaries.
+   */
+  {
+    NSArray	*pl = [NSArray arrayWithObjects:
+      @"hello",
+      [NSString stringWithFormat: @"%C%C caf%C", 0x20ac, 0xd83d, 0xe9],
+      [NSData dataWithBytes: "\x00\x01\x02\xff" length: 4],
+      [NSArray arrayWithObjects: @"a", @"b", @"a", [NSArray array], nil],
+      [NSDictionary dictionaryWithObjectsAndKeys:
+	@"v", @"k",
+	[NSArray arrayWithObjects: @"x", [NSDictionary dictionary], nil], @"arr",
+	[NSData dataWithBytes: "abc" length: 3], @"data",
+	@"v", @"k2", nil],
+      nil];
+    unsigned char	modes[] = { 0, 1, 2, 4, 5, 8 };
+    NSUInteger		j;
+    NSUInteger		k;
+
+    for (j = 0; j < [pl count]; j++)
+      {
+	NSData	*s = [NSSerializer serializePropertyList: [pl objectAtIndex: j]];
+
+	for (k = 0; k < sizeof(modes); k++)
+	  {
+	    NSMutableData	*m = [NSMutableData dataWithBytes: &modes[k]
+							   length: 1];
+
+	    [m appendData: s];
+	    if (modes[k] & 8)
+	      [m appendData: s];
+	    put(@"fuzz_serializer", [NSString stringWithFormat: @"%lu.%u",
+	      (unsigned long)j, (unsigned)modes[k]], m);
+	  }
+      }
+  }
+
+  /* The libxml2 based parsers: a mode byte, then the document (for
+   * fuzz_xmldoc with mode 0x10, an XPath expression and a nul first).
+   */
+  {
+    NSMutableArray	*docs = [NSMutableArray array];
+    NSArray		*params;
+    GSXMLRPC		*rpc;
+    NSUInteger		j;
+
+    [docs addObject: @"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+      @"<!DOCTYPE r [<!ELEMENT r ANY><!ATTLIST r a CDATA #IMPLIED>"
+      @"<!ENTITY e \"ent\"><!NOTATION n SYSTEM \"x\">]>\n"
+      @"<r xmlns=\"urn:d\" xmlns:p=\"urn:p\" a=\"1\" p:b='2'>"
+      @"<p:c>t &e; &#x20AC;</p:c><![CDATA[<x>]]><!-- c --><?pi d?>"
+      @"<e/>  <f g=\"&lt;&amp;\">u</f></r>"];
+    [docs addObject: [[[NSString alloc] initWithData:
+      [NSPropertyListSerialization dataWithPropertyList:
+	[objs lastObject] format: NSPropertyListXMLFormat_v1_0
+	options: 0 error: NULL] encoding: NSUTF8StringEncoding]
+	autorelease]];
+    [docs addObject: @"<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?>"
+      @"<a><b x='1'/><b x='2'>caf&#233;</b><c:d xmlns:c='urn:c'/></a>"];
+    for (j = 0; j < [docs count]; j++)
+      {
+	NSData			*d = utf8([docs objectAtIndex: j]);
+	unsigned char		modes[] = { 0, 3, 0x0c, 0x6f };
+	NSUInteger		k;
+
+	for (k = 0; k < sizeof(modes); k++)
+	  {
+	    NSMutableData	*m;
+
+	    m = [NSMutableData dataWithBytes: &modes[k] length: 1];
+	    [m appendData: d];
+	    put(@"fuzz_xmldoc", [NSString stringWithFormat: @"%lu.%u",
+	      (unsigned long)j, (unsigned)modes[k]], m);
+	    m = [NSMutableData dataWithBytes: &modes[k] length: 1];
+	    [m appendData: d];
+	    put(@"fuzz_gsxml", [NSString stringWithFormat: @"%lu.%u",
+	      (unsigned long)j, (unsigned)(modes[k] & 0x1d)], m);
+	  }
+	{
+	  NSMutableData	*m;
+	  unsigned char	mode = 0x10;
+
+	  m = [NSMutableData dataWithBytes: &mode length: 1];
+	  [m appendData: utf8(@"//*[@a or @x]/text()")];
+	  [m appendBytes: "" length: 1];
+	  [m appendData: d];
+	  put(@"fuzz_xmldoc", [NSString stringWithFormat: @"%lu.xpath",
+	    (unsigned long)j], m);
+	}
+      }
+    {
+      NSMutableData	*m;
+      unsigned char	mode = 2;
+
+      m = [NSMutableData dataWithBytes: &mode length: 1];
+      [m appendData: utf8(@"<!DOCTYPE html><html><head><title>t</title>"
+	@"<meta charset=utf-8></head><body><p class=x>a<br>b<p>c &amp; d"
+	@"<table><tr><td>1<td>2</table><script>if (a<b) x();</script>"
+	@"<!-- c --></body></html>")];
+      put(@"fuzz_gsxml", @"html", m);
+    }
+    /* XML-RPC: a call (mode 3|8) and responses (mode 3), from GSXMLRPC
+     * itself.
+     */
+    rpc = [[GSXMLRPC alloc] initWithURL: @"http://localhost/RPC2"];
+    params = [NSArray arrayWithObjects: @"s", [NSNumber numberWithInt: 3],
+      [NSNumber numberWithDouble: 2.5], [NSNumber numberWithBool: YES],
+      [NSDate dateWithTimeIntervalSinceReferenceDate: 0],
+      [NSData dataWithBytes: "bin" length: 3],
+      [NSArray arrayWithObjects: @"a", [NSNumber numberWithInt: 9], nil],
+      [NSDictionary dictionaryWithObjectsAndKeys: @"v", @"k", nil], nil];
+    {
+      NSMutableData	*m;
+      unsigned char	mode = 0x0b;
+
+      m = [NSMutableData dataWithBytes: &mode length: 1];
+      [m appendData: utf8([rpc buildMethodCall: @"x.y" params: params])];
+      put(@"fuzz_gsxml", @"rpc-call", m);
+      mode = 3;
+      m = [NSMutableData dataWithBytes: &mode length: 1];
+      [m appendData: utf8([rpc buildResponseWithParams: params])];
+      put(@"fuzz_gsxml", @"rpc-response", m);
+      m = [NSMutableData dataWithBytes: &mode length: 1];
+      [m appendData: utf8([rpc buildResponseWithFaultCode: 4
+	andString: @"Too many parameters"])];
+      put(@"fuzz_gsxml", @"rpc-fault", m);
+    }
+    [rpc release];
+  }
 
   /* Seeds for the string parsers. */
   {
