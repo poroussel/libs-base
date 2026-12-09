@@ -63,10 +63,11 @@
 #include "GNUstepBase/GSIMap.h"
 
 /*
- *	Setup for inline operation of string arrays.
+ *	Setup for inline operation of string arrays.  The array of strings
+ *	which cross references designate retains them: the containers which
+ *	hold them may free them before the end of the data (a dictionary
+ *	replacing the value of a duplicate key, for instance).
  */
-#define	GSI_ARRAY_NO_RETAIN	1
-#define	GSI_ARRAY_NO_RELEASE	1
 #define	GSI_ARRAY_TYPES	GSUNION_OBJ
 
 #include "GNUstepBase/GSIArray.h"
@@ -717,13 +718,7 @@ deserializeFromInfo(_NSDeserializerInfo* info)
 		      else
 			{
 			  (*mdSetImp)(d, mdSetSel, o, k);
-			  /*
-			   * Since a dictionary copies its keys rather
-			   * than retaining them, we must autorelease
-			   * rather than simply releasing as the key may
-			   * be referred to by a cross-reference later.
-			   */
-			  IF_NO_ARC(AUTORELEASE(k);)
+			  RELEASE(k);
 			  RELEASE(o);
 			}
 		    }
@@ -886,7 +881,7 @@ deserializeFromInfo(_NSDeserializerInfo* info)
                      mutableContainers: (BOOL)flag
 {
   _NSDeserializerInfo	info;
-  id	o;
+  id	o = nil;
 
   if (data == nil || [data isKindOfClass: [NSData class]] == NO)
     {
@@ -895,8 +890,13 @@ deserializeFromInfo(_NSDeserializerInfo* info)
   NSAssert(cursor != 0, NSInvalidArgumentException);
   if (initDeserializerInfo(&info, data, cursor, flag) == YES)
     {
-      o = deserializeFromInfo(&info);
-      endDeserializerInfo(&info);
+      NS_DURING
+        o = deserializeFromInfo(&info);
+        endDeserializerInfo(&info);
+      NS_HANDLER
+        endDeserializerInfo(&info);
+	[localException raise];
+      NS_ENDHANDLER
       return AUTORELEASE(o);
     }
   else
@@ -969,12 +969,17 @@ deserializeFromInfo(_NSDeserializerInfo* info)
   if (length > [data length] - *cursor)
     {
       _NSDeserializerInfo   info;
-      id    o;
+      id    o = nil;
 
       if (initDeserializerInfo(&info, data, cursor, flag) == YES)
 	{
-	  o = deserializeFromInfo(&info);
-	  endDeserializerInfo(&info);
+	  NS_DURING
+	    o = deserializeFromInfo(&info);
+	    endDeserializerInfo(&info);
+	  NS_HANDLER
+	    endDeserializerInfo(&info);
+	    [localException raise];
+	  NS_ENDHANDLER
 	  return AUTORELEASE(o);
 	}
       else
