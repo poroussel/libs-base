@@ -1,5 +1,15 @@
 2026-12-09 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/NSXMLNode.m: Handle the entity reference nodes that parsing
+	leaves: wrap them as text without children, do not follow their
+	children (the declaration of the entity, in the DTD) when moving or
+	clearing a tree, refer to the entity of the new document instead,
+	and replace one by a text node when it is given a string value.
+	* Tests/base/NSXMLDocument/entity-references.m: Test reading, moving
+	and changing entity references.
+
+2026-12-09 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/Additions/GSXML.m: GSXMLNode -attributes, -firstAttribute,
 	-objectForKey:, -propertiesAsDictionaryWithKeyTransformationSel: and
 	-namespaceDefinitions only read the fields of elements, -namespace
