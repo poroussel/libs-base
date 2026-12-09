@@ -5171,12 +5171,30 @@ static void indentation(unsigned level, NSMutableString *str)
   INDENT(indent);
   if (strchr("cCsSiIlLqQ", *t) != 0)
     {
-      int64_t	i = [self longLongValue];
+      int64_t	i;
 
-      if ((i & 0xffffffff) != i)
+      /* An i4 is a signed 32 bit integer.  Unsigned values are taken
+       * as such, so that a large one is not seen as negative.
+       */
+      if (strchr("CSILQ", *t) != 0)
 	{
-	  [NSException raise: NSInternalInconsistencyException
-		      format: @"Can't encode %"PRId64" as i4", i];
+	  uint64_t	u = [self unsignedLongLongValue];
+
+	  if (u > INT32_MAX)
+	    {
+	      [NSException raise: NSInternalInconsistencyException
+			  format: @"Can't encode %"PRIu64" as i4", u];
+	    }
+	  i = (int64_t)u;
+	}
+      else
+	{
+	  i = [self longLongValue];
+	  if (i < INT32_MIN || i > INT32_MAX)
+	    {
+	      [NSException raise: NSInternalInconsistencyException
+			  format: @"Can't encode %"PRId64" as i4", i];
+	    }
 	}
       if ((i == 0 || i == 1) && (*t == 'c' || *t == 'C'))
         {
