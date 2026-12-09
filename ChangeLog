@@ -1,3 +1,16 @@
+2026-12-09 Philippe Roussel <p.o.roussel@free.fr>
+
+	* Source/NSSocketPort.m:
+	* Source/NSMessagePort.m: When reading from a connection, close it
+	instead of raising (out of the run loop) for a message announcing
+	no items, and reject a message header item shorter than a header;
+	do not size the item array by the announced number of items, and
+	grow the read buffer by doubling as data arrives instead of to the
+	announced item length at once.
+	* Tests/base/NSPort/TestInfo:
+	* Tests/base/NSPort/malformed-data.m: Test malformed data on
+	connections to both kinds of port.
+
 2026-11-11 Philippe Roussel <p.o.roussel@free.fr>
 
 	* Source/unix/GSRunLoopCtxt.m: setPollfd(): trust a recorded

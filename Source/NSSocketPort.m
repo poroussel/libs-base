@@ -865,8 +865,11 @@ static Class	runLoopClass;
   int	res;
 
   /*
-   * Make sure we have a buffer big enough to hold all the data we are
-   * expecting, or NETBLOCK bytes, whichever is greater.
+   * Make sure we have a buffer for the data we are expecting.  The
+   * length of an item comes from the peer, so the buffer is not made as
+   * large as that at once: it starts at NETBLOCK bytes and is doubled
+   * (up to what the item needs) each time it is full, so that it only
+   * grows in proportion to the data actually received.
    */
   if (rData == nil)
     {
@@ -878,9 +881,9 @@ static Class	runLoopClass;
   else
     {
       want = [rData length];
-      if (want < MAX(rWant, NETBLOCK))
+      if (rLength >= want && want < rWant)
         {
-          want = MAX(rWant, NETBLOCK);
+          want = (want > rWant / 2) ? rWant : want * 2;
 	  NS_DURING
 	    {
 	      [rData setLength: want];
@@ -1027,6 +1030,12 @@ static Class	runLoopClass;
 		}
 	      else if (rType == GSP_HEAD)
 		{
+		  if (l < sizeof(GSPortMsgHeader))
+		    {
+		      NSLog(@"%@ - message header too short (%u)", self, l);
+		      [self invalidate];
+		      return;
+		    }
 		  /*
 		   * If not a port or zero length data,
 		   * we discard the data read so far and fill the
@@ -1060,9 +1069,20 @@ static Class	runLoopClass;
 	      h = (GSPortMsgHeader*)bytes;
 	      rId = GSSwapBigI32ToHost(h->mId);
 	      nItems = GSSwapBigI32ToHost(h->nItems);
-	      NSAssert(nItems >0, NSInternalInconsistencyException);
+	      if (nItems == 0)
+		{
+		  /* The header counts as an item: the peer is not a
+		   * GNUstep port.  Raising here would leave the run loop.
+		   */
+		  NSLog(@"%@ - message with no items", self);
+		  [self invalidate];
+		  return;
+		}
 	      rItems = [mutableArrayClass allocWithZone: NSDefaultMallocZone()];
-	      rItems = [rItems initWithCapacity: nItems];
+	      /* The count comes from the peer: the array grows as items
+	       * arrive rather than being sized for it.
+	       */
+	      rItems = [rItems initWithCapacity: MIN(nItems, 16)];
 	      if (rWant > sizeof(GSPortMsgHeader))
 	        {
 	          NSData	*d;
