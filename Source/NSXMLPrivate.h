@@ -36,6 +36,8 @@
 /* libxml headers */
 #include <libxml/tree.h>
 #include <libxml/entities.h>
+#include <libxml/hash.h>
+#include <libxml/valid.h>
 #include <libxml/parser.h>
 #include <libxml/parserInternals.h>
 #include <libxml/HTMLparser.h>

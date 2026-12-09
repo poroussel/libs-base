@@ -1,5 +1,16 @@
 2026-12-09 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/NSXMLNode.m: ([NSXMLNode -detach]) Move a declaration out of
+	the tables of its DTD, which free it, into a private DTD of its own.
+	([NSXMLNode -parent]) Return nil for it.  ([NSXMLNode -dealloc]) Free
+	it with that DTD.  ([NSXMLNode -_insertChild:atIndex:]) Take it out of
+	that DTD first.
+	* Source/NSXMLPrivate.h: Include libxml/hash.h and libxml/valid.h.
+	* Tests/base/NSXMLDTDNode/declaration-lifetime.m: Test declarations
+	outliving their DTD and detached from it.
+
+2026-12-09 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/NSXMLNode.m: ([NSXMLNode -detach]) Give the private
 	document of a detached node the string dictionary of the document it
 	leaves, as not all of its strings are moved out of it (those of the
