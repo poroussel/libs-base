@@ -1,5 +1,14 @@
 2026-12-09 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/NSSerializer.m: Retain the strings that cross references
+	designate until the end of deserialization, since the containers
+	holding them may release them earlier (a dictionary given a key
+	twice); release the table when deserializing from a cursor raises.
+	* Tests/base/NSSerializer/cross-references.m: Test cross references
+	to a replaced dictionary value and key.
+
+2026-12-09 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/NSSocketPort.m:
 	* Source/NSMessagePort.m: decodePort(): reject a port item whose
 	name is not nul terminated within the item, instead of reading
