@@ -285,6 +285,7 @@ GS_PRIVATE_INTERNAL(NSXMLDocument)
   [self setChildren: nil];
 
   // FIXME: Should we use addChild: here? 
+  move_tree_to_doc([root _node], internal->node.doc);
   xmlDocSetRootElement(internal->node.doc, [root _node]);
   if (GSIVar(root, detached))
     {

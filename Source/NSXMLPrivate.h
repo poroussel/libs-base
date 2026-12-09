@@ -68,6 +68,7 @@
 
 void cleanup_namespaces(xmlNodePtr node, xmlNsPtr ns) GS_ATTRIB_PRIVATE;
 BOOL ensure_oldNs(xmlNodePtr node) GS_ATTRIB_PRIVATE;
+void move_tree_to_doc(xmlNodePtr node, xmlDocPtr doc) GS_ATTRIB_PRIVATE;
 
 inline static unsigned char *XMLStringCopy(NSString *source)
 {

@@ -126,17 +126,18 @@ adoptString(const xmlChar *str, xmlDocPtr oldDoc, xmlDocPtr doc, int mode)
   owned = (oldDoc != NULL && oldDoc->dict != NULL)
     ? xmlDictOwns(oldDoc->dict, str) : 0;
 
+  if (!owned)
+    {
+      /* An allocated string goes with its node.  Putting it in the new
+       * dictionary would break a later move: libxml2 does not look there
+       * for those a parser never interns (the text of a comment). */
+      return str;
+    }
   if (mode == 1)
     {
-      const xmlChar *adopted = xmlDictLookup(doc->dict, str, -1);
-
-      if (0 == owned && adopted != str)
-        {
-          xmlFree((xmlChar *)str);
-        }
-      return adopted;
+      return xmlDictLookup(doc->dict, str, -1);
     }
-  if (mode == 2 && owned)
+  if (mode == 2)
     {
       /* The dictionary of the old document is about to go, and the new
        * document has none to put the string in. */
@@ -238,10 +239,10 @@ setTreeDoc(xmlNodePtr node, xmlDocPtr doc)
       /* Update namespace declarations */
       for (ns = node->nsDef; ns != NULL; ns = ns->next)
         {
+          /* Its strings are its own: xmlFreeNs() frees them without
+           * looking in a dictionary, so they are never put in one.
+           */
           gsUpdateNsDoc(ns, doc);
-          
-          ns->href = adoptString(ns->href, oldDoc, doc, adoptStr);
-          ns->prefix = adoptString(ns->prefix, oldDoc, doc, adoptStr);
         }
     }
   
@@ -290,6 +291,18 @@ ensure_oldNs(xmlNodePtr node)
       node->doc->oldNs = ns;
     }
   return newDoc;
+}
+
+/* Move an unlinked tree to a document.  Its strings leave the dictionary
+ * of the document it was in, which can then be freed.
+ */
+void
+move_tree_to_doc(xmlNodePtr node, xmlDocPtr doc)
+{
+  if (node->doc != doc)
+    {
+      setTreeDoc(node, doc);
+    }
 }
 
 /* Whether ns is declared on node, or on an element above it.
@@ -1928,10 +1941,17 @@ execute_xpath(xmlNodePtr node, NSString *xpath_exp, NSDictionary *constants,
 		  return;	// Already detached.
 		}
               /* Create a private document and move the node over.
-               * This is needed so that the strings of the nodes subtree
-               * get stored in the dictionary of this new document.
+               * It shares the dictionary of the document the node leaves
+               * (dictionaries are reference counted): the strings of the
+               * subtree may be owned by it, and not all of them are moved
+               * out (those of the declarations in a DTD are not).
                */
               internal->detached = xmlNewDoc((xmlChar *)"1.0");
+              if (theNode->doc->dict != NULL)
+                {
+                  internal->detached->dict = theNode->doc->dict;
+                  xmlDictReference(internal->detached->dict);
+                }
               
               /* xmlDOMWrapAdoptNode can crash on some libxml2
 	       * versions (e.g., 2.9.14)

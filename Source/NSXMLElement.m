@@ -296,6 +296,14 @@ searchPlaceholderNs(xmlNodePtr node, const xmlChar *prefix)
       return;
     }
 
+  if (theNode->doc == NULL && attr->doc != NULL && attr->doc->dict != NULL
+    && ensure_oldNs(theNode))
+    {
+      /* Strings of the attribute may be in the dictionary of its document:
+       * they can only be moved out to another document. */
+      internal->detached = theNode->doc;
+    }
+
   if (attr->ns != NULL)
     {
       xmlNsPtr	ns = attr->ns;
@@ -433,6 +441,10 @@ searchPlaceholderNs(xmlNodePtr node, const xmlChar *prefix)
 	      return;
 	    }
 	}
+    }
+  if (own != NULL && theNode->doc != NULL)
+    {
+      move_tree_to_doc((xmlNodePtr)attr, theNode->doc);
     }
   xmlAddChild(theNode, (xmlNodePtr)attr);
   if (own != NULL && own != attr->doc)
