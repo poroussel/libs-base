@@ -348,6 +348,7 @@ decodePort(NSData *data, NSString *defaultAddress)
   GSPortItemHeader	*pih;
   GSPortInfo		*pi;
   NSString		*addr;
+  uint32_t		length;
   uint16_t		pnum;
   NSHost		*host;
   unichar		c;
@@ -356,6 +357,16 @@ decodePort(NSData *data, NSString *defaultAddress)
   NSCAssert(GSSwapBigI32ToHost(pih->type) == GSP_PORT,
     NSInternalInconsistencyException);
   pi = (GSPortInfo*)&pih[1];
+  /* The item comes from the peer: it must hold the port number and a
+   * nul terminated address.
+   */
+  length = GSSwapBigI32ToHost(pih->length);
+  if (length < sizeof(pi->num) + 1
+    || memchr(pi->addr, '\0', length - sizeof(pi->num)) == NULL)
+    {
+      NSLog(@"Remote port information is malformed");
+      return nil;
+    }
   pnum = GSSwapBigI16ToHost(pi->num);
   if (strncmp(pi->addr, "VER", 3) == 0)
     {

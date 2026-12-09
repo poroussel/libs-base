@@ -155,11 +155,22 @@ decodePort(NSData *data)
 {
   GSPortItemHeader	*pih;
   GSPortInfo		*pi;
+  uint32_t		length;
 
   pih = (GSPortItemHeader*)[data bytes];
   NSCAssert(GSSwapBigI32ToHost(pih->type) == GSP_PORT,
     NSInternalInconsistencyException);
   pi = (GSPortInfo*)&pih[1];
+  /* The item comes from the peer: it must hold the version and a nul
+   * terminated name.
+   */
+  length = GSSwapBigI32ToHost(pih->length);
+  if (length < sizeof(pi->version) + 1
+    || memchr(pi->addr, '\0', length - sizeof(pi->version)) == NULL)
+    {
+      NSLog(@"Remote port information is malformed");
+      return nil;
+    }
   if (pi->version != 0)
     {
       NSLog(@"Remote version of GNUstep is more recent than this one (%i)",

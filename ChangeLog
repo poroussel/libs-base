@@ -1,6 +1,14 @@
 2026-12-09 Philippe Roussel <p.o.roussel@free.fr>
 
 	* Source/NSSocketPort.m:
+	* Source/NSMessagePort.m: decodePort(): reject a port item whose
+	name is not nul terminated within the item, instead of reading
+	past it.
+	* Tests/base/NSPort/port-names.m: Test port names sent by a peer.
+
+2026-12-09 Philippe Roussel <p.o.roussel@free.fr>
+
+	* Source/NSSocketPort.m:
 	* Source/NSMessagePort.m: When reading from a connection, close it
 	instead of raising (out of the run loop) for a message announcing
 	no items, and reject a message header item shorter than a header;
