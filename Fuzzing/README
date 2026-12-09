@@ -9,10 +9,20 @@ commonly handle untrusted data:
   fuzz_json        NSJSONSerialization
   fuzz_xml         GSSloppyXMLParser (GNUstep's own XML parser, also used
                    for XML property lists)
+  fuzz_xmldoc      the libxml2 based NSXMLParser (GSStrictXMLParser, what
+                   NSXMLParser is when built with libxml2) and
+                   NSXMLDocument/NSXMLNode: tree, output, XPath
+  fuzz_gsxml       GSXMLParser (tree and SAX), GSHTMLParser, GSXPathContext,
+                   and GSXMLRPC decoding XML-RPC calls and responses
   fuzz_mime        GSMimeParser, whole document and in small chunks
   fuzz_keyed       NSKeyedUnarchiver
   fuzz_unarchiver  NSUnarchiver
+  fuzz_serializer  NSDeserializer (the old NSSerializer format), eager and lazy
   fuzz_portcoder   NSPortCoder (an incoming Distributed Objects message)
+  fuzz_socketport  NSSocketPort: what a peer sends on a TCP connection to a
+                   Distributed Objects server (items, port names, messages),
+                   before NSPortCoder decodes the messages
+  fuzz_messageport NSMessagePort: the same on a local (Unix domain) socket
   fuzz_http        an HTTP response handled as NSURLProtocol does: GSMimeParser
                    in HTTP mode, NSHTTPURLResponse, redirects, cookies and
                    WWW-Authenticate challenges (GSHTTPAuthentication)
@@ -34,6 +44,17 @@ commonly handle untrusted data:
 
 An NSException raised for bad input is expected behaviour and is caught;
 crashes, sanitizer reports, hangs and excessive memory use are bugs.
+fuzz_socketport and fuzz_messageport are the exception: they abort when
+an exception leaves the run loop (in a server it would end the program)
+and when the port does not close the connection after the end of the
+data.  They run a real port in the run loop, so each input takes about
+a millisecond; fuzz_socketport replaces NSHost's lookups so that inputs
+cause no DNS queries (see fuzz_port.h and fuzz_socketport.m).
+
+Some harnesses avoid known bugs that nearly every input would reach
+(each harness lists them in its leading comment); build them with
+ADDITIONAL_OBJCFLAGS=-DFUZZ_KNOWN_BUGS to fuzz without these
+restrictions, once the bugs are fixed.
 fuzz_base64 also aborts when an encode/decode round trip does not give
 back the input.
 
