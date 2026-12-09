@@ -232,9 +232,24 @@ setTreeDoc(xmlNodePtr node, xmlDocPtr doc)
         }
     }
   
-  /* Update children recursively */
-  if (node->children)
-    setTreeDoc(node->children, doc);
+  if (node->type == XML_ENTITY_REF_NODE)
+    {
+      xmlEntityPtr	ent;
+
+      /* The children of a reference are not its own: they are the
+       * declaration of the entity, in the DTD of the document.  Refer to
+       * the entity of that name in the new document (if any) instead.
+       */
+      node->name = adoptString(node->name, oldDoc, doc, adoptStr);
+      ent = (doc == NULL) ? NULL : xmlGetDocEntity(doc, node->name);
+      node->children = node->last = (xmlNodePtr)ent;
+      node->content = (ent == NULL) ? NULL : ent->content;
+    }
+  else if (node->children)
+    {
+      /* Update children recursively */
+      setTreeDoc(node->children, doc);
+    }
     
   /* Update siblings */
   if (node->next)
@@ -520,6 +535,16 @@ updateTreeDocManually(xmlNodePtr node, xmlDocPtr doc)
       case XML_COMMENT_NODE:
       case XML_PI_NODE:
         /* Simple nodes with no children - doc already updated above */
+        break;
+
+      case XML_ENTITY_REF_NODE:
+        {
+          /* Its children are the entity declaration, in a DTD. */
+          xmlEntityPtr	ent = xmlGetDocEntity(doc, node->name);
+
+          node->children = node->last = (xmlNodePtr)ent;
+          node->content = (ent == NULL) ? NULL : ent->content;
+        }
         break;
         
       default:
@@ -862,6 +887,13 @@ isEqualTree(xmlNodePtr nodeA, xmlNodePtr nodeB)
 		cls = [NSXMLNode class];
 		kind = NSXMLTextKind;
 		break;
+	      case XML_ENTITY_REF_NODE:
+		/* A reference to an entity that is not substituted: there
+		 * is no kind for it, and it stands for text.
+		 */
+		cls = [NSXMLNode class];
+		kind = NSXMLTextKind;
+		break;
 	      default: 
 		NSLog(@"ERROR: _objectForNode: called with a node of type %d",
 		  type);
@@ -947,7 +979,8 @@ isEqualTree(xmlNodePtr nodeA, xmlNodePtr nodeB)
   xmlNodePtr children;
 
   if ((theNode->type == XML_NAMESPACE_DECL)
-    || (theNode->type == XML_ATTRIBUTE_NODE))
+    || (theNode->type == XML_ATTRIBUTE_NODE)
+    || (theNode->type == XML_ENTITY_REF_NODE))
     {
       return NULL;
     }
@@ -1263,7 +1296,10 @@ clearPrivatePointers(xmlNodePtr aNode)
     }
 
   aNode->_private = NULL;
-  clearPrivatePointers(aNode->children);
+  if (aNode->type != XML_ENTITY_REF_NODE)	// children not its own
+    {
+      clearPrivatePointers(aNode->children);
+    }
   clearPrivatePointers(aNode->next);
   if (aNode->type == XML_ELEMENT_NODE)
     {
@@ -1665,7 +1701,8 @@ execute_xpath(xmlNodePtr node, NSString *xpath_exp, NSDictionary *constants,
     }
 
   if ((theNode->type == XML_NAMESPACE_DECL)
-    || (theNode->type == XML_ATTRIBUTE_NODE))
+    || (theNode->type == XML_ATTRIBUTE_NODE)
+    || (theNode->type == XML_ENTITY_REF_NODE))
     {
       return 0;
     }
@@ -1694,6 +1731,7 @@ execute_xpath(xmlNodePtr node, NSString *xpath_exp, NSDictionary *constants,
       if ((theNode == NULL)
 	|| (theNode->type == XML_NAMESPACE_DECL)
 	|| (theNode->type == XML_ATTRIBUTE_NODE)
+	|| (theNode->type == XML_ENTITY_REF_NODE)
 	|| (theNode->children == NULL))
 	{
 	  return nil;
@@ -2499,6 +2537,26 @@ execute_xpath(xmlNodePtr node, NSString *xpath_exp, NSDictionary *constants,
           xmlFree((xmlChar *)ns->href);
         }
       ns->href = XMLStringCopy(string);
+    }
+  else if (theNode->type == XML_ENTITY_REF_NODE)
+    {
+      /* xmlNodeSetContent() would free the entity declaration (the
+       * children of the reference) and its content: put a text node in
+       * the place of the reference.
+       */
+      xmlNodePtr	text = xmlNewDocText(theNode->doc, XMLSTRING(string));
+
+      if (theNode->parent != NULL)
+        {
+          xmlReplaceNode(theNode, text);
+        }
+      else
+        {
+          xmlUnlinkNode(theNode);
+        }
+      theNode->_private = NULL;
+      xmlFreeNode(theNode);
+      [self _setNode: text];
     }
   else
     {
