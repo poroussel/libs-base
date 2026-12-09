@@ -1586,6 +1586,17 @@ execute_xpath(xmlNodePtr node, NSString *xpath_exp, NSDictionary *constants,
               xmlNodePtr cur = NULL;
 
               cur = nodeset->nodeTab[i];
+              if (cur->type == XML_NAMESPACE_DECL)
+                {
+                  /* A namespace node in a node set is a copy which is
+                   * freed with the set: wrap a copy of our own.
+                   */
+                  cur = (xmlNodePtr)xmlCopyNamespace((xmlNsPtr)cur);
+                  if (cur == NULL)
+                    {
+                      continue;
+                    }
+                }
               obj = [NSXMLNode _objectForNode: cur];
               if (obj)
                 {

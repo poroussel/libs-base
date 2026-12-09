@@ -1,5 +1,11 @@
 2026-12-09 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/NSXMLNode.m: execute_xpath(): wrap a copy of each namespace
+	node of the result, as libxml2 frees its own with the node set.
+	* Tests/base/NSXMLNode/xpath-namespaces.m: Test the namespace axis.
+
+2026-12-09 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/NSXMLNode.m: ([NSXMLNode -detach]) Move a declaration out of
 	the tables of its DTD, which free it, into a private DTD of its own.
 	([NSXMLNode -parent]) Return nil for it.  ([NSXMLNode -dealloc]) Free
