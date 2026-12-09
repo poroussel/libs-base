@@ -1,5 +1,23 @@
 2026-12-09 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/NSXMLNode.m: -detach: give the private document of a
+	detached node the string dictionary of the document it leaves, as
+	not all of its strings are moved out of it (those of the
+	declarations in a DTD are not).  Add move_tree_to_doc(), and only
+	put in the dictionary of the new document the strings which were in
+	that of the old one.
+	* Source/NSXMLDocument.m: ([-setRootElement:]) Move the strings of
+	the element to the document.
+	* Source/NSXMLElement.m: ([-addAttribute:]) Move the strings of the
+	attribute to the document of the element.
+	* Source/NSXMLPrivate.h: Declare move_tree_to_doc().
+	* Tests/base/NSXMLDocument/dtd-lifetime.m: Test a DTD outliving its
+	document.
+	* Tests/base/NSXMLDocument/move-between-documents.m: Test moving
+	nodes of a parsed document to another.
+
+2026-12-09 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/NSXMLNode.m: Handle the entity reference nodes that parsing
 	leaves: wrap them as text without children, do not follow their
 	children (the declaration of the entity, in the DTD) when moving or
