@@ -1,5 +1,16 @@
 2026-12-09 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/Additions/GSXML.m: GSXMLNode -attributes, -firstAttribute,
+	-objectForKey:, -propertiesAsDictionaryWithKeyTransformationSel: and
+	-namespaceDefinitions only read the fields of elements, -namespace
+	those of elements and attributes.  GSXPathNodeSet -nodeAtIndex:
+	returns a namespace node as a GSXMLNamespace, whose -next stops at
+	the end of the copy that XPath makes.
+	* Headers/GNUstepBase/GSXML.h: Document it.
+	* Tests/base/GSXML/node-kinds.m: Test them.
+
+2026-12-09 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/Additions/GSXML.m: -[NSNumber(GSXMLRPC)
 	appendToXMLRPC:indent:for:]: encode the numbers of the signed 32
 	bit range as <i4>, negative ones included, and refuse the others

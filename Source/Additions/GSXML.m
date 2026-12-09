@@ -765,7 +765,11 @@ static NSMapTable	*nsNames = 0;
  */
 - (GSXMLNamespace*) next
 {
-  if (((xmlNsPtr)(lib))->next != NULL)
+  /* In the result of an XPath query, a namespace node is a copy whose
+   * next field points to the element it is in scope for.
+   */
+  if (((xmlNsPtr)(lib))->next != NULL
+    && ((xmlNsPtr)(lib))->next->type == XML_NAMESPACE_DECL)
     {
       GSXMLNamespace	*ns = [GSXMLNamespace alloc];
 
@@ -832,6 +836,16 @@ static NSMapTable	*nsNames = 0;
 }
 
 @end
+
+/* Whether a node has the fields of an element (attributes, namespace
+ * definitions): other kinds of node have other fields in their place.
+ */
+static inline BOOL
+isElement(void *node)
+{
+  return (node != NULL && ((xmlNodePtr)node)->type == XML_ELEMENT_NODE)
+    ? YES : NO;
+}
 
 /**
  * A GSXMLNode object wraps part of the document structure of the
@@ -951,7 +965,7 @@ static NSMapTable	*nodeNames = 0;
   xmlAttrPtr		prop;
   NSMutableDictionary	*d = [NSMutableDictionary dictionary];
 
-  prop = ((xmlNodePtr)(lib))->properties;
+  prop = isElement(lib) ? ((xmlNodePtr)(lib))->properties : NULL;
 
   while (prop != NULL)
     {
@@ -1123,7 +1137,7 @@ static NSMapTable	*nodeNames = 0;
  */
 - (GSXMLAttribute*) firstAttribute
 {
-  if (((xmlNodePtr)(lib))->properties != NULL)
+  if (isElement(lib) && ((xmlNodePtr)(lib))->properties != NULL)
     {
       return AUTORELEASE([[GSXMLAttribute alloc]
         _initFrom: ((xmlNodePtr)(lib))->properties parent: self]);
@@ -1463,7 +1477,11 @@ static NSMapTable	*nodeNames = 0;
  */
 - (GSXMLNamespace*) namespace
 {
-  if (lib != NULL && ((xmlNodePtr)(lib))->ns != NULL)
+  /* Only elements and attributes have a namespace field. */
+  if (lib != NULL
+    && (((xmlNodePtr)lib)->type == XML_ELEMENT_NODE
+      || ((xmlNodePtr)lib)->type == XML_ATTRIBUTE_NODE)
+    && ((xmlNodePtr)(lib))->ns != NULL)
     {
       GSXMLNamespace	*ns = [GSXMLNamespace alloc];
 
@@ -1481,7 +1499,7 @@ static NSMapTable	*nodeNames = 0;
  */
 - (GSXMLNamespace*) namespaceDefinitions
 {
-  if (lib != NULL && ((xmlNodePtr)lib)->nsDef != NULL)
+  if (isElement(lib) && ((xmlNodePtr)lib)->nsDef != NULL)
     {
       GSXMLNamespace	*ns = [GSXMLNamespace alloc];
 
@@ -1503,7 +1521,7 @@ static NSMapTable	*nodeNames = 0;
   const char    *str = 0;
   xmlAttrPtr	prop;
 
-  prop = ((xmlNodePtr)(lib))->properties;
+  prop = isElement(lib) ? ((xmlNodePtr)(lib))->properties : NULL;
   while (prop != NULL)
     {
       const void	*name = prop->name;
@@ -1617,7 +1635,7 @@ static NSMapTable	*nodeNames = 0;
   xmlAttrPtr		prop;
   NSMutableDictionary	*d = [NSMutableDictionary dictionary];
 
-  prop = ((xmlNodePtr)(lib))->properties;
+  prop = isElement(lib) ? ((xmlNodePtr)(lib))->properties : NULL;
 
   while (prop != NULL)
     {
@@ -4196,7 +4214,8 @@ fatalErrorFunction(void *ctx, const unsigned char *msg, ...)
 
 /**
  * Returns the node from the receiver at the specified index, or nil
- * if no such node exists.
+ * if no such node exists.  A namespace node (selected by the namespace
+ * axis) is returned as a GSXMLNamespace.
  */
 - (GSXMLNode *) nodeAtIndex: (NSUInteger)index
 {
@@ -4211,6 +4230,13 @@ fatalErrorFunction(void *ctx, const unsigned char *msg, ...)
 
       node = xmlXPathNodeSetItem (((xmlXPathObject*)_lib)->nodesetval,
 	(NSInteger)index);
+      if (node != NULL && node->type == XML_NAMESPACE_DECL)
+	{
+	  /* An xmlNs, which has none of the fields of an xmlNode. */
+	  n = (GSXMLNode*)[GSXMLNamespace alloc];
+	  n = [n _initFrom: node parent: self];
+	  return AUTORELEASE(n);
+	}
       n = [GSXMLNode alloc];
       n = [n _initFrom: node  parent: self];
       return AUTORELEASE(n);

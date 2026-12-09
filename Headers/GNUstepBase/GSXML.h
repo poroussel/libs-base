@@ -462,7 +462,8 @@ GS_EXPORT_CLASS
 - (NSUInteger) count;
 - (NSUInteger) length;
 
-/** Please note that index starts from 0.  */
+/** Please note that index starts from 0.  A namespace node (selected
+ * by the namespace axis) is returned as a GSXMLNamespace.  */
 - (GSXMLNode *) nodeAtIndex: (NSUInteger)index;
 @end
 
