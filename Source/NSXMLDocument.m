@@ -250,16 +250,67 @@ GS_PRIVATE_INTERNAL(NSXMLDocument)
 
 - (void) setDTD: (NSXMLDTD*)documentTypeDeclaration
 {
-  NSXMLDTD *old;
+  xmlDocPtr	doc = internal->node.doc;
+  NSXMLDTD	*old = [self DTD];
+  xmlDtdPtr	dtd = NULL;
 
-  NSAssert(documentTypeDeclaration != nil, NSInvalidArgumentException);
+  if (documentTypeDeclaration == old)
+    {
+      return;
+    }
+  if (documentTypeDeclaration != nil)
+    {
+      xmlNodePtr	child;
+
+      /* Use a copy: the DTD may belong to another document, or have its
+       * strings in the dictionary of one, while those of the copy are its
+       * own.
+       */
+      dtd = xmlCopyDtd((xmlDtdPtr)[documentTypeDeclaration _node]);
+      if (dtd == NULL)
+        {
+          [NSException raise: NSInvalidArgumentException
+                      format: @"unable to copy the DTD"];
+        }
+      /* xmlCopyDtd() does not give the elements their lists of attributes,
+       * without which validation does not miss the required ones.
+       */
+      for (child = dtd->children; child != NULL; child = child->next)
+        {
+          if (child->type == XML_ATTRIBUTE_DECL)
+            {
+              xmlAttributePtr	attr = (xmlAttributePtr)child;
+              xmlElementPtr	elem = xmlGetDtdElementDesc(dtd, attr->elem);
+
+              if (elem != NULL)
+                {
+                  attr->nexth = elem->attributes;
+                  elem->attributes = attr;
+                }
+            }
+        }
+    }
 
   // detach the old DTD, this also removes the corresponding child
-  old = [self DTD];
   [old detach];
 
-  internal->node.doc->intSubset = (xmlDtdPtr)[documentTypeDeclaration _node];
-  [self addChild: documentTypeDeclaration];
+  if (dtd != NULL)
+    {
+      xmlNodePtr	root = xmlDocGetRootElement(doc);
+
+      xmlSetTreeDoc((xmlNodePtr)dtd, doc);
+      // The declaration has to come before the root element.
+      if (root == NULL)
+        {
+          xmlAddChild((xmlNodePtr)doc, (xmlNodePtr)dtd);
+        }
+      else
+        {
+          xmlAddPrevSibling(root, (xmlNodePtr)dtd);
+        }
+      doc->intSubset = dtd;
+      update_entity_refs(doc->children);
+    }
 }
 
 - (void) setMIMEType: (NSString*)theMIMEType
