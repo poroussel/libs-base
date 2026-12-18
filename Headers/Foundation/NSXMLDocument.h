@@ -158,8 +158,10 @@ GS_EXPORT_CLASS
 - (void) setDocumentContentKind: (NSXMLDocumentContentKind)theContentKind;
 
 /**
- * Sets the DTD of the receiver.  If this is set then the DTD will be
- * output when the document is.
+ * Sets the DTD of the receiver to a copy of documentTypeDeclaration,
+ * replacing any previous one, or removes the DTD if the argument is nil.
+ * If this is set then the DTD will be output (before the root element)
+ * when the document is.
  */
 - (void) setDTD: (NSXMLDTD*)documentTypeDeclaration;
 

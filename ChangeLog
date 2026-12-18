@@ -1,3 +1,14 @@
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
+	* Source/NSXMLDocument.m: ([-setDTD:]) Set a copy of the DTD, before
+	the root element, or remove the DTD if the argument is nil.  It
+	always raised, and left the document with a DTD it did not own.
+	* Source/NSXMLNode.m: ([-detach]) When a DTD is detached, make the
+	entity references left in the document stop pointing into it.
+	* Source/NSXMLPrivate.h: Declare update_entity_refs().
+	* Headers/Foundation/NSXMLDocument.h: Document -setDTD:.
+	* Tests/base/NSXMLDocument/set-dtd.m: Test it.
+
 2026-12-09 Philippe Roussel <p.o.roussel@free.fr>
 
 	* Source/NSXMLNode.m: execute_xpath(): wrap a copy of each namespace

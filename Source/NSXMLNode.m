@@ -257,6 +257,35 @@ setTreeDoc(xmlNodePtr node, xmlDocPtr doc)
     setTreeDoc(node->next, doc);
 }
 
+/* Make the entity references in a list of nodes, and below them, refer to
+ * the entities their document declares now.  Needed when the DTD of the
+ * document changes, as they point into the DTD which declared them.
+ */
+void
+update_entity_refs(xmlNodePtr node)
+{
+  for (; node != NULL; node = node->next)
+    {
+      if (node->type == XML_ENTITY_REF_NODE)
+        {
+          xmlEntityPtr	ent = xmlGetDocEntity(node->doc, node->name);
+
+          node->children = node->last = (xmlNodePtr)ent;
+          node->content = (ent == NULL) ? NULL : ent->content;
+        }
+      else if (node->type == XML_ELEMENT_NODE)
+        {
+          xmlAttrPtr	attr;
+
+          for (attr = node->properties; attr != NULL; attr = attr->next)
+            {
+              update_entity_refs(attr->children);
+            }
+          update_entity_refs(node->children);
+        }
+    }
+}
+
 BOOL
 ensure_oldNs(xmlNodePtr node)
 {
@@ -2108,6 +2137,8 @@ execute_xpath(xmlNodePtr node, NSString *xpath_exp, NSDictionary *constants,
         {
           if (theNode->doc)
             {
+              xmlDocPtr	oldDoc;
+
 	      if (theNode->doc == internal->detached)
 		{
 		  return;	// Already detached.
@@ -2163,9 +2194,15 @@ execute_xpath(xmlNodePtr node, NSString *xpath_exp, NSDictionary *constants,
                * with namespace nodes. Use manual doc assignment instead.
                * Unlink first to disconnect from parent/siblings
 	       */
+              oldDoc = theNode->doc;
               xmlUnlinkNode(theNode);
               setTreeDoc(theNode, internal->detached);
               keep_outside_ns(theNode, theNode, NO);
+              if (theNode->type == XML_DTD_NODE)
+                {
+                  // The document no longer has the entities it declares.
+                  update_entity_refs(oldDoc->children);
+                }
             }
           else
             {
