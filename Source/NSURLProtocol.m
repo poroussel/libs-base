@@ -1123,6 +1123,7 @@ typedef struct {
   _isLoading = NO;
   DESTROY(_writeData);
   DESTROY(_masked);
+  DESTROY(_body);		// start again with the whole body
   DESTROY(_challenge);	// break loop where challenge retains us.
   DESTROY(_credential);
   if (this->input != nil)

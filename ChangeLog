@@ -1,5 +1,13 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/NSURLProtocol.m: ([_NSHTTPURLProtocol -stopLoading]) Forget
+	the body being sent, so that the request with a credential has the
+	whole body.
+	* Tests/base/NSURLConnection/resend-body.m: Test a request sent again
+	with a credential.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/NSURLConnection.m: Fail with NSURLErrorUnsupportedURL for a
 	redirect to a URL that no protocol handles.
 	* Tests/base/NSURLConnection/redirect-unknown-scheme.m: Test a
