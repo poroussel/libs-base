@@ -342,8 +342,9 @@ foundIgnorableWhitespace: (NSString *)string
         }
       else
         {
+          /* May be above LLONG_MAX, so -longLongValue will not do. */
           ASSIGN(plist, [NSNumber numberWithUnsignedLongLong:
-            (unsigned long long)[value longLongValue]]);
+            strtoull([value UTF8String], NULL, 10)]);
         }
     }
   else if ([elementName isEqualToString: @"real"])

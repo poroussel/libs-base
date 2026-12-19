@@ -1,5 +1,12 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/NSPropertyList.m: Read integers above LLONG_MAX in XML
+	property lists.
+	* Tests/base/NSPropertyList/unsigned-integer.m: Test integers up to
+	ULLONG_MAX.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/NSScanner.m: ([NSScanner -scanDouble:]) Give HUGE_VAL or zero
 	for numbers out of the range of a double, as documented, instead of
 	failing.  Handle zero with an exponent, and denormal numbers.
