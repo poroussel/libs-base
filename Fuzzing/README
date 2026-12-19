@@ -17,6 +17,7 @@ commonly handle untrusted data:
   fuzz_mime        GSMimeParser, whole document and in small chunks
   fuzz_keyed       NSKeyedUnarchiver
   fuzz_unarchiver  NSUnarchiver
+  fuzz_invocation  NSInvocation from a coder giving arbitrary method types
   fuzz_serializer  NSDeserializer (the old NSSerializer format), eager and lazy
   fuzz_portcoder   NSPortCoder (an incoming Distributed Objects message)
   fuzz_socketport  NSSocketPort: what a peer sends on a TCP connection to a
