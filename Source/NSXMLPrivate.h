@@ -253,6 +253,7 @@ union\
 - (void *) _node;
 - (void) _setNode: (void *)_anode;
 + (NSXMLNode *) _objectForNode: (xmlNodePtr)node;
+- (void) _ensurePlaceholders;
 - (void) _addSubNode: (NSXMLNode *)subNode;
 - (void) _removeSubNode: (NSXMLNode *)subNode;
 - (id) _initWithNode: (xmlNodePtr)node kind: (NSXMLNodeKind)kind;
