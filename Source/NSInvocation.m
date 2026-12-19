@@ -254,6 +254,15 @@ _arg_addr(NSInvocation *inv, int index)
   return cifframe_arg_addr((cifframe_t *)inv->_cframe, index);
 }
 
+/* The space for an argument: libffi does not always agree with its type. */
+static inline size_t
+_arg_size(NSInvocation *inv, int index)
+{
+  cifframe_t	*f = (cifframe_t *)inv->_cframe;
+
+  return (NULL == f) ? 0 : f->arg_types[index]->size;
+}
+
 #elif defined(USE_FFCALL)
 static inline void
 _get_arg(NSInvocation *inv, int index, void *buffer)
@@ -275,6 +284,12 @@ _arg_addr(NSInvocation *inv, int index)
   return callframe_arg_addr((callframe_t *)inv->_cframe, index);
 }
 
+static inline size_t
+_arg_size(NSInvocation *inv, int index)
+{
+  return ((NSArgumentInfo*)inv->_info)[index+1].size;
+}
+
 #else
 
 static inline void
@@ -291,6 +306,12 @@ static inline void *
 _arg_addr(NSInvocation *inv, int index)
 {
   return 0;
+}
+
+static inline size_t
+_arg_size(NSInvocation *inv, int index)
+{
+  return ((NSArgumentInfo*)inv->_info)[index+1].size;
 }
 
 #endif
@@ -759,7 +780,7 @@ _arg_addr(NSInvocation *inv, int index)
   [aCoder decodeValueOfObjCType: @encode(char*) at: &types];
   /* The types came out of the archive, so the signature is not cached.
    */
-  newSig = [NSMethodSignature _uncachedSignatureWithObjCTypes: types];
+  newSig = [NSMethodSignature _signatureWithArchivedObjCTypes: types];
   NSZoneFree(NSDefaultMallocZone(), (void*)types);
 
   DESTROY(self);
@@ -772,6 +793,18 @@ _arg_addr(NSInvocation *inv, int index)
        */
       [NSException raise: NSInvalidArgumentException
 		  format: @"invalid method signature in archived NSInvocation"];
+    }
+  for (i = 1; i <= _numArgs; i++)
+    {
+      if (_arg_size(self, i-1) < _inf[i].size)
+        {
+          /* An array, or some structure, which can't be passed by value and
+           * for which the frame has no room.
+           */
+          DESTROY(self);
+          [NSException raise: NSInvalidArgumentException
+            format: @"invalid argument type in archived NSInvocation"];
+        }
     }
 
   [aCoder decodeValueOfObjCType: @encode(id) at: &_target];

@@ -767,7 +767,7 @@ GS_ROOT_CLASS @interface	GSDistantObjectPlaceHolder
 	      /* Create a local method signature.  The types came from the
 	       * other end of the connection, so it is not cached.
 	       */
-	      m = [NSMethodSignature _uncachedSignatureWithObjCTypes: types];
+	      m = [NSMethodSignature _signatureWithArchivedObjCTypes: types];
 	    }
 	  if (m != nil)
 	    {

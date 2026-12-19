@@ -1,5 +1,22 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/NSValue.m: GSPrivateSkipArchivedType(): New, from the check
+	of archived types in this file.  Limit the size of types.
+	* Source/GSPrivate.h: Declare it.
+	* Source/NSMethodSignature.m: ([NSMethodSignature
+	+_signatureWithArchivedObjCTypes:]) New, returns nil for malformed
+	types.
+	* Source/GSInvocation.h: Declare the new method.
+	* Source/NSInvocation.m: ([NSInvocation -initWithCoder:]) Use it, and
+	refuse arguments that the frame has no room for.
+	* Source/NSDistantObject.m: ([NSDistantObject
+	-methodSignatureForSelector:]) Use it for the types from the remote
+	process.
+	* Tests/base/NSInvocation/archived-types.m: Test invocations with
+	malformed, huge and unusual types.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/NSLocale.m: ([NSLocale +componentsFromLocaleIdentifier:],
 	[NSLocale -initWithLocaleIdentifier:]) Terminate the strings that ICU
 	does not, when they fill the buffer.
