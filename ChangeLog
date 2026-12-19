@@ -1,5 +1,13 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Tools/gdomap.c: (handle_request) Do not send the registered names in
+	reply to a datagram.
+	* Tools/gdomap.h: Document it.
+	* Tests/base/gdomap/datagram.m: Test asking for the names with a
+	datagram.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Tools/gdomap.c: (handle_accept) Close the oldest connection when there
 	are too many, do not use a descriptor select() can not handle.
 	* Tests/base/gdomap/connections.m: Test more connections than there

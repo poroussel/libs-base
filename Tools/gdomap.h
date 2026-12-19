@@ -84,8 +84,8 @@
  *			saying how many bytes of data are to follow,
  *			followed by a list of the names each preceded by the
  *			name length (a single byte) and port type (a byte).
- *			NB. This response may not be possible over UDP as the
- *			response length may exceed the maximum UDP packet size.
+ *			NB. This is only available over TCP: the response may
+ *			be large, and must not be sent to a forged address.
  *
  *	The following are used for communications between name servers -
  *

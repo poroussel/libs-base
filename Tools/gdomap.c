@@ -3199,6 +3199,18 @@ handle_request(int desc)
       uptr	ptr;
       int	i;
 
+      /* Clients ask for the names using TCP.  As for GDO_SERVERS, our
+       * response can be large, so do not send it to the (maybe forged)
+       * source address of a datagram.
+       */
+      if (desc == udp_desc)
+	{
+	  snprintf(ebuf, sizeof(ebuf), "Illegal attempt to list names!");
+	  gdomap_log(LOG_ERR);
+	  clear_chan(desc);
+	  return;
+	}
+
       free(wi->buf);
 
       /*
