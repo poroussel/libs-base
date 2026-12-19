@@ -428,6 +428,7 @@ searchPlaceholderNs(xmlNodePtr node, const xmlChar *prefix)
         {
           attr->ns = NULL;
         }
+      own_entity_ref_names(attr->children);
       if (xmlDOMWrapAdoptNode(NULL, attr->doc, (xmlNodePtr)attr,
         theNode->doc, theNode, 0) != 0)
         {

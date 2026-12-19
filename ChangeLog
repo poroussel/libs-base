@@ -1,5 +1,16 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/NSXMLNode.m: own_entity_ref_names(): New.  ([NSXMLNode
+	-_insertChild:atIndex:]) Use it, so that the names of the entity
+	references in a tree do not stay in the dictionary of its old
+	document.
+	* Source/NSXMLElement.m: ([NSXMLElement -addAttribute:]) Use it.
+	* Source/NSXMLPrivate.h: Declare it.
+	* Tests/base/NSXMLNode/entity-reference-move.m: Test moving an entity
+	reference twice.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/NSXMLNode.m: link_attributes(), copy_dtd(): New, from
 	[NSXMLDocument -setDTD:].  ([NSXMLNode -copyWithZone:]) Use this to copy
 	a DTD, instead of returning nil.

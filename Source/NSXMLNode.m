@@ -328,6 +328,36 @@ update_entity_refs(xmlNodePtr node)
     }
 }
 
+/* Take the names of the entity references in a list of nodes, and below
+ * them, out of the dictionary of their document.  xmlDOMWrapAdoptNode() does
+ * not move those of the references inside of the tree it is given.
+ */
+void
+own_entity_ref_names(xmlNodePtr node)
+{
+  for (; node != NULL; node = node->next)
+    {
+      if (node->type == XML_ENTITY_REF_NODE)
+        {
+          if (node->doc != NULL && node->doc->dict != NULL
+            && xmlDictOwns(node->doc->dict, node->name))
+            {
+              node->name = xmlStrdup(node->name);
+            }
+        }
+      else if (node->type == XML_ELEMENT_NODE)
+        {
+          xmlAttrPtr	attr;
+
+          for (attr = node->properties; attr != NULL; attr = attr->next)
+            {
+              own_entity_ref_names(attr->children);
+            }
+          own_entity_ref_names(node->children);
+        }
+    }
+}
+
 BOOL
 ensure_oldNs(xmlNodePtr node)
 {
@@ -1644,6 +1674,8 @@ isEqualTree(xmlNodePtr nodeA, xmlNodePtr nodeB)
                   ns = ns->next;
                 }
             }
+
+          own_entity_ref_names(childNode);
 
 #if LIBXML_VERSION >= 21200
           /* Determine if we'll use manual linking to avoid text node merging
