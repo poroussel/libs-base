@@ -864,6 +864,10 @@ isEqualAttributes(xmlNodePtr nodeA, xmlNodePtr nodeB)
 static BOOL
 isEqualNode(xmlNodePtr nodeA, xmlNodePtr nodeB)
 {
+  xmlChar	*contentA;
+  xmlChar	*contentB;
+  BOOL		result;
+
   if (nodeA == nodeB)
     return YES;
 
@@ -890,53 +894,21 @@ isEqualNode(xmlNodePtr nodeA, xmlNodePtr nodeB)
   if (xmlStrcmp(nodeA->name, nodeB->name) != 0)
     return NO;
   
-  if (nodeA->type == XML_ELEMENT_NODE) 
+  // Only elements have attributes
+  if (nodeA->type == XML_ELEMENT_NODE && !isEqualAttributes(nodeA, nodeB))
     {
-      xmlChar *contentA = NULL;
-      xmlChar *contentB = NULL;
-
-      if (!isEqualAttributes(nodeA, nodeB))
-	{
-	  return NO;
-	}
-
-      // Get the value of any text node underneath the current element.
-      contentA = xmlNodeGetContent((const xmlNodePtr)nodeA);
-      contentB = xmlNodeGetContent((const xmlNodePtr)nodeB);
-      if (xmlStrcmp(contentA, contentB) != 0)
-	{
-          xmlFree(contentA);
-          xmlFree(contentB);
-	  return NO;
-	}
-      xmlFree(contentA);
-      xmlFree(contentB);
+      return NO;
     }
-  if (1) 
-    {
-      xmlChar *contentA = NULL;
-      xmlChar *contentB = NULL;
 
-      // FIXME: Handle more node types
-      if (!isEqualAttributes(nodeA, nodeB))
-	{
-	  return NO;
-	}
+  // FIXME: Handle more node types
 
-      // Get the value of any text node underneath the current element.
-      contentA = xmlNodeGetContent((const xmlNodePtr)nodeA);
-      contentB = xmlNodeGetContent((const xmlNodePtr)nodeB);
-      if (xmlStrcmp(contentA, contentB) != 0)
-	{
-          xmlFree(contentA);
-          xmlFree(contentB);
-	  return NO;
-	}
-      xmlFree(contentA);
-      xmlFree(contentB);
-    }
-  
-  return YES;
+  // Get the value of any text node underneath the current element.
+  contentA = xmlNodeGetContent((const xmlNodePtr)nodeA);
+  contentB = xmlNodeGetContent((const xmlNodePtr)nodeB);
+  result = (xmlStrcmp(contentA, contentB) == 0) ? YES : NO;
+  xmlFree(contentA);
+  xmlFree(contentB);
+  return result;
 }
 
 static BOOL
@@ -960,7 +932,8 @@ isEqualTree(xmlNodePtr nodeA, xmlNodePtr nodeB)
       return NO;
     }
   
-  if (nodeA->type == XML_NAMESPACE_DECL) 
+  if (nodeA->type == XML_NAMESPACE_DECL
+    || nodeA->type == XML_ENTITY_REF_NODE)	// children not its own
     {
       return YES;
     }

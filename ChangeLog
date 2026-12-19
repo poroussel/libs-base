@@ -1,5 +1,12 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/NSXMLNode.m: Compare attributes of elements only, and do not
+	compare the declarations that entity references refer to.
+	* Tests/base/NSXMLDocument/equal-entity-references.m: Test comparing
+	documents with entity references.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/NSXMLNode.m: move_tree_to_doc(): Take along the namespaces
 	that the old document keeps, so that
 	[NSXMLDocument -setRootElement:] does not free those the element uses.
