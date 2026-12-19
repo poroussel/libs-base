@@ -259,6 +259,10 @@ next_arg(const char *typePtr, NSArgumentInfo *info, char *outTypes)
 	      typePtr++;
 	    }
 	  typePtr = next_arg(typePtr, &local, 0);
+	  if (typePtr == 0 || *typePtr != _C_ARY_E)
+	    {
+	      return 0;			/* error	*/
+	    }
 	  info->size = length * ROUND(local.size, local.align);
 	  info->align = local.align;
 	  typePtr++;	/* Skip end-of-array	*/
@@ -287,6 +291,10 @@ next_arg(const char *typePtr, NSArgumentInfo *info, char *outTypes)
 		  typePtr = ptr;
 		  break;
 		}
+	    }
+	  if (ptr != typePtr && ptr[-1] != '=')
+	    {
+	      typePtr = ptr;		/* Only a name: no known contents */
 	    }
 
 	  /*
@@ -323,6 +331,10 @@ next_arg(const char *typePtr, NSArgumentInfo *info, char *outTypes)
 #if	defined(_C_BFLD)
 	      if (*local.type == _C_BFLD) hasBitField = YES;
 #endif
+	    }
+	  if (acc_align == 0)
+	    {
+	      acc_align = 1;		// an empty structure
 	    }
 	  /*
 	   * Size must be a multiple of alignment
@@ -365,6 +377,10 @@ next_arg(const char *typePtr, NSArgumentInfo *info, char *outTypes)
 		  break;
 		}
 	    }
+	  if (ptr != typePtr && ptr[-1] != '=')
+	    {
+	      typePtr = ptr;		/* Only a name: no known contents */
+	    }
 	  while (*typePtr != _C_UNION_E)
 	    {
 	      typePtr = next_arg(typePtr, &local, 0);
@@ -376,7 +392,7 @@ next_arg(const char *typePtr, NSArgumentInfo *info, char *outTypes)
 	      max_align = MAX(max_align, local.align);
 	    }
 	  info->size = max_size;
-	  info->align = max_align;
+	  info->align = (max_align > 0) ? max_align : 1;	// may be empty
 	  typePtr++;	/* Skip end-of-union	*/
 	}
 	break;

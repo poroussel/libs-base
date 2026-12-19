@@ -1,3 +1,11 @@
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
+	* Source/NSMethodSignature.m: next_arg(): do not read the name of an
+	opaque structure or union as its members, give empty ones an alignment,
+	and refuse an array which is not terminated.
+	* Source/cifframe.m: Handle an empty union.
+	* Tests/base/NSMethodSignature/opaque-types.m: Test these types.
+
 2026-11-11 Philippe Roussel <p.o.roussel@free.fr>
 
 	* Source/unix/GSRunLoopCtxt.m: setPollfd(): trust a recorded
