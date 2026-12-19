@@ -1,5 +1,14 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/NSURLProtocol.m: ([NSURLProtocol -_loadedResponse:data:])
+	New, used for about:, data: and file: URLs.  Stop when the client
+	stops the load, and do not use the receiver after it has been
+	released.
+	* Tests/base/NSURLProtocol/cancel.m: Test cancelling from each of the
+	calls to the client.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/GSFormat.m: allocString(): New, raises an exception if there
 	is no memory for a long string argument, instead of trying to put it
 	on the stack.

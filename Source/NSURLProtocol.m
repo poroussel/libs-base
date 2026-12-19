@@ -354,6 +354,10 @@ static NSLock		*pairLock = nil;
 
 @end
 
+@interface	NSURLProtocol (Loaded)
+- (void) _loadedResponse: (NSURLResponse*)response data: (NSData*)data;
+@end
+
 @interface _NSAboutURLProtocol : NSURLProtocol
 @end
 
@@ -2181,6 +2185,31 @@ typedef struct {
 
 @end
 
+@implementation	NSURLProtocol (Loaded)
+
+/* For the protocols which have all the data at once.  The client may cancel
+ * the load, and release the receiver, from any of these calls.
+ */
+- (void) _loadedResponse: (NSURLResponse*)response data: (NSData*)data
+{
+  IF_NO_ARC([[self retain] autorelease];)
+  this->loadingStarted = YES;
+  [this->client URLProtocol: self
+	 didReceiveResponse: response
+	 cacheStoragePolicy: NSURLRequestUseProtocolCachePolicy];
+  if (YES == this->loadingStarted)
+    {
+      [this->client URLProtocol: self didLoadData: data];
+    }
+  if (YES == this->loadingStarted)
+    {
+      this->loadingStarted = NO;
+      [this->client URLProtocolDidFinishLoading: self];
+    }
+}
+
+@end
+
 @implementation _NSFileURLProtocol
 
 + (BOOL) canInitWithRequest: (NSURLRequest*)request
@@ -2218,17 +2247,13 @@ typedef struct {
 				MIMEType: @"text/html"
 		   expectedContentLength: [data length]
 			textEncodingName: @"unknown"];	
-  [this->client URLProtocol: self
-    didReceiveResponse: r
-    cacheStoragePolicy: NSURLRequestUseProtocolCachePolicy];
-  [this->client URLProtocol: self didLoadData: data];
-  [this->client URLProtocolDidFinishLoading: self];
+  [self _loadedResponse: r data: data];
   RELEASE(r);
 }
 
 - (void) stopLoading
 {
-  return;
+  this->loadingStarted = NO;
 }
 
 @end
@@ -2305,17 +2330,13 @@ typedef struct {
     expectedContentLength: [data length]
     textEncodingName: encoding];
 
-  [this->client URLProtocol: self
-         didReceiveResponse: r 
-	 cacheStoragePolicy: NSURLRequestUseProtocolCachePolicy];
-  [this->client URLProtocol: self didLoadData: data];
-  [this->client URLProtocolDidFinishLoading: self];
+  [self _loadedResponse: r data: data];
   RELEASE(r);
 }
 
 - (void) stopLoading
 {
-  return;
+  this->loadingStarted = NO;
 }
 
 @end
@@ -2342,17 +2363,13 @@ typedef struct {
 				MIMEType: @"text/html"
 		   expectedContentLength: 0
 			textEncodingName: @"utf-8"];	
-  [this->client URLProtocol: self
-    didReceiveResponse: r
-    cacheStoragePolicy: NSURLRequestUseProtocolCachePolicy];
-  [this->client URLProtocol: self didLoadData: data];
-  [this->client URLProtocolDidFinishLoading: self];
+  [self _loadedResponse: r data: data];
   RELEASE(r);
 }
 
 - (void) stopLoading
 {
-  return;
+  this->loadingStarted = NO;
 }
 
 @end
