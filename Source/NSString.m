@@ -43,6 +43,7 @@
 
 #define GS_UNSAFE_REGEX 1
 #import "common.h"
+#include <limits.h>
 #include <stdio.h>
 
 #import "Foundation/NSAutoreleasePool.h"
@@ -4850,72 +4851,77 @@ enum GSStringOption {
   return (float)d;
 }
 
+/* The integer at the start of a string (after any white space), or the limit
+ * it is beyond.
+ */
+static long long
+integerFromString(NSString *self, long long min, long long max)
+{
+  SEL			sel = @selector(characterAtIndex:);
+  unichar		(*imp)(id,SEL,NSUInteger);
+  unsigned long long	limit = (unsigned long long)max;
+  unsigned long long	v = 0;
+  BOOL			negative = NO;
+  NSUInteger		length = [self length];
+  NSUInteger		i = 0;
+  unichar		c = 0;
+
+  imp = (unichar (*)(id,SEL,NSUInteger))[self methodForSelector: sel];
+  while (i < length && (c = (*imp)(self, sel, i)) < 128 && isspace(c))
+    {
+      i++;
+    }
+  if (i < length && ('+' == c || '-' == c))
+    {
+      if ('-' == c)
+	{
+	  negative = YES;
+	  limit = 0ULL - (unsigned long long)min;
+	}
+      i++;
+    }
+  while (i < length && (c = (*imp)(self, sel, i)) >= '0' && c <= '9')
+    {
+      unsigned	digit = c - '0';
+
+      if (v > (limit - digit) / 10)
+	{
+	  return negative ? min : max;
+	}
+      v = v * 10 + digit;
+      i++;
+    }
+  return (long long)(negative ? 0ULL - v : v);
+}
+
 /**
- * <p>Returns the string's content as an int.<br/>
- * Current implementation uses a C runtime library function, which does not
- * detect conversion errors -- use with care!</p>
+ * Returns the integer at the start of the string, after any white space, or
+ * zero if there is none.<br />
+ * Returns INT_MAX or INT_MIN if the number is out of the range of an int.
  */
 - (int) intValue
 {
-  const char *ptr = [self UTF8String];
-
-  while (isspace(*(const uint8_t*)ptr))
-    {
-      ptr++;
-    }
-  if ('-' == *ptr)
-    {
-      return (int)atoi(ptr);
-    }
-  else
-    {
-      uint64_t v;
-
-      v = strtoul(ptr, 0, 10);
-      return (int)v;
-    } 
+  return (int)integerFromString(self, INT_MIN, INT_MAX);
 }
 
+/**
+ * Returns the integer at the start of the string, after any white space, or
+ * zero if there is none.<br />
+ * Returns NSIntegerMax or NSIntegerMin if the number is out of range.
+ */
 - (NSInteger) integerValue
 {
-  const char *ptr = [self UTF8String];
-
-  while (isspace(*(const uint8_t*)ptr))
-    {
-      ptr++;
-    }
-  if ('-' == *ptr)
-    {
-      return (NSInteger)atoll(ptr);
-    }
-  else
-    {
-      uint64_t  v;
-
-      v = (uint64_t)strtoull(ptr, 0, 10);
-      return (NSInteger)v;
-    } 
+  return (NSInteger)integerFromString(self, NSIntegerMin, NSIntegerMax);
 }
 
+/**
+ * Returns the integer at the start of the string, after any white space, or
+ * zero if there is none.<br />
+ * Returns LLONG_MAX or LLONG_MIN if the number is out of range.
+ */
 - (long long) longLongValue
 {
-  const char *ptr = [self UTF8String];
-
-  while (isspace(*(const uint8_t*)ptr))
-    {
-      ptr++;
-    }
-  if ('-' == *ptr)
-    {
-      return atoll(ptr);
-    }
-  else
-    {
-      unsigned long long l;
-
-      l = strtoull(ptr, 0, 10);
-      return (long long)l;
-    } 
+  return integerFromString(self, LLONG_MIN, LLONG_MAX);
 }
 
 // Working With Encodings

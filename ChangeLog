@@ -1,5 +1,16 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/GSString.m: (intValue_c(), intValue_u()): New, replace
+	intBuf_c() and intBuf_u(), which looked at 20 characters only.
+	([GSString -intValue], [GSString -integerValue], [GSString
+	-longLongValue]) Return the limit of the type for numbers out of
+	range.
+	* Source/NSString.m: Likewise, instead of wrapping large positive ones.
+	* Tests/base/NSString/integer-range.m: Test the limits of each type,
+	in each class of string.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/NSPropertyList.m: Read integers above LLONG_MAX in XML
 	property lists.
 	* Tests/base/NSPropertyList/unsigned-integer.m: Test integers up to

@@ -33,6 +33,7 @@
 */
 
 #import "common.h"
+#include <limits.h>
 #import "Foundation/NSArray.h"
 #import "Foundation/NSCharacterSet.h"
 #import "Foundation/NSCoder.h"
@@ -2190,62 +2191,80 @@ boolValue_u(GSStr self)
   return NO;
 }
 
-static inline void
-intBuf_c(GSStr self, char *buf)
+/* The integer at the start of a string (after any white space), or the limit
+ * it is beyond.
+ */
+static inline long long
+intValue_c(GSStr self, long long min, long long max)
 {
-  unsigned  c = self->_count;
-  unsigned  i = 0;
-  unsigned  j = 0;
+  unsigned long long	limit = (unsigned long long)max;
+  unsigned long long	v = 0;
+  BOOL			negative = NO;
+  unsigned		c = self->_count;
+  unsigned		i = 0;
 
   while (i < c && isspace(self->_contents.c[i]))
     {
       i++;
     }
-  if (i < c)
+  if (i < c && ('+' == self->_contents.c[i] || '-' == self->_contents.c[i]))
     {
-      char      sign = self->_contents.c[i];
+      if ('-' == self->_contents.c[i])
+	{
+	  negative = YES;
+	  limit = 0ULL - (unsigned long long)min;
+	}
+      i++;
+    }
+  while (i < c && self->_contents.c[i] >= '0' && self->_contents.c[i] <= '9')
+    {
+      unsigned	digit = self->_contents.c[i] - '0';
 
-      if ('+' == sign || '-' == sign)
-        {
-          buf[j++] = sign;
-          i++;
-        }
+      if (v > (limit - digit) / 10)
+	{
+	  return negative ? min : max;
+	}
+      v = v * 10 + digit;
+      i++;
     }
-  while (i < c && j < 20 && isdigit(self->_contents.c[i]))
-    {
-      buf[j++] = self->_contents.c[i++];
-    }
-  buf[j] = '\0';
+  return (long long)(negative ? 0ULL - v : v);
 }
 
-static inline void
-intBuf_u(GSStr self, char *buf)
+static inline long long
+intValue_u(GSStr self, long long min, long long max)
 {
-  unsigned  c = self->_count;
-  unsigned  i = 0;
-  unsigned  j = 0;
+  unsigned long long	limit = (unsigned long long)max;
+  unsigned long long	v = 0;
+  BOOL			negative = NO;
+  unsigned		c = self->_count;
+  unsigned		i = 0;
 
   /* The functions of ctype.h are only defined for 8-bit characters. */
   while (i < c && self->_contents.u[i] < 128 && isspace(self->_contents.u[i]))
     {
       i++;
     }
-  if (i < c)
+  if (i < c && ('+' == self->_contents.u[i] || '-' == self->_contents.u[i]))
     {
-      unichar   sign = self->_contents.u[i];
+      if ('-' == self->_contents.u[i])
+	{
+	  negative = YES;
+	  limit = 0ULL - (unsigned long long)min;
+	}
+      i++;
+    }
+  while (i < c && self->_contents.u[i] >= '0' && self->_contents.u[i] <= '9')
+    {
+      unsigned	digit = self->_contents.u[i] - '0';
 
-      if ('+' == sign || '-' == sign)
-        {
-          buf[j++] = (char)sign;
-          i++;
-        }
+      if (v > (limit - digit) / 10)
+	{
+	  return negative ? min : max;
+	}
+      v = v * 10 + digit;
+      i++;
     }
-  while (i < c && j < 20
-    && self->_contents.u[i] >= '0' && self->_contents.u[i] <= '9')
-    {
-      buf[j++] = (char)self->_contents.u[i++];
-    }
-  buf[j] = '\0';
+  return (long long)(negative ? 0ULL - v : v);
 }
 
 static inline BOOL
@@ -4161,22 +4180,12 @@ agree, create a new GSCInlineString otherwise.
 
 - (int) intValue
 {
-  char  buf[24];
-
-  intBuf_c((GSStr)self, buf);
-  return strtol(buf, 0, 10);
+  return (int)intValue_c((GSStr)self, INT_MIN, INT_MAX);
 }
 
 - (NSInteger) integerValue
 {
-  char  buf[24];
-
-  intBuf_c((GSStr)self, buf);
-#if GS_SIZEOF_VOIDP == GS_SIZEOF_LONG
-  return strtol(buf, 0, 10);
-#else
-  return strtoll(buf, 0, 10);
-#endif
+  return (NSInteger)intValue_c((GSStr)self, NSIntegerMin, NSIntegerMax);
 }
 
 - (BOOL) isEqual: (id)anObject
@@ -4208,10 +4217,7 @@ agree, create a new GSCInlineString otherwise.
 
 - (long long) longLongValue
 {
-  char  buf[24];
-
-  intBuf_c((GSStr)self, buf);
-  return strtoll(buf, 0, 10);
+  return intValue_c((GSStr)self, LLONG_MIN, LLONG_MAX);
 }
 
 - (const char*) lossyCString
@@ -4532,22 +4538,12 @@ agree, create a new GSCInlineString otherwise.
 
 - (int) intValue
 {
-  char  buf[24];
-
-  intBuf_u((GSStr)self, buf);
-  return strtol(buf, 0, 10);
+  return (int)intValue_u((GSStr)self, INT_MIN, INT_MAX);
 }
 
 - (NSInteger) integerValue
 {
-  char  buf[24];
-
-  intBuf_u((GSStr)self, buf);
-#if GS_SIZEOF_VOIDP == GS_SIZEOF_LONG
-  return strtol(buf, 0, 10);
-#else
-  return strtoll(buf, 0, 10);
-#endif
+  return (NSInteger)intValue_u((GSStr)self, NSIntegerMin, NSIntegerMax);
 }
 
 - (BOOL) isEqual: (id)anObject
@@ -4579,10 +4575,7 @@ agree, create a new GSCInlineString otherwise.
 
 - (long long) longLongValue
 {
-  char  buf[24];
-
-  intBuf_u((GSStr)self, buf);
-  return strtoll(buf, 0, 10);
+  return intValue_u((GSStr)self, LLONG_MIN, LLONG_MAX);
 }
 
 - (const char*) lossyCString
@@ -5373,28 +5366,18 @@ NSAssert(_flags.owned == 1 && _zone != 0, NSInternalInconsistencyException);
 
 - (int) intValue
 {
-  char  buf[24];
-
   if (_flags.wide == 1)
-    intBuf_u((GSStr)self, buf);
+    return (int)intValue_u((GSStr)self, INT_MIN, INT_MAX);
   else
-    intBuf_c((GSStr)self, buf);
-  return strtol(buf, 0, 10);
+    return (int)intValue_c((GSStr)self, INT_MIN, INT_MAX);
 }
 
 - (NSInteger) integerValue
 {
-  char  buf[24];
-
   if (_flags.wide == 1)
-    intBuf_u((GSStr)self, buf);
+    return (NSInteger)intValue_u((GSStr)self, NSIntegerMin, NSIntegerMax);
   else
-    intBuf_c((GSStr)self, buf);
-#if GS_SIZEOF_VOIDP == GS_SIZEOF_LONG
-  return strtol(buf, 0, 10);
-#else
-  return strtoll(buf, 0, 10);
-#endif
+    return (NSInteger)intValue_c((GSStr)self, NSIntegerMin, NSIntegerMax);
 }
 
 - (BOOL) isEqual: (id)anObject
@@ -5435,13 +5418,10 @@ NSAssert(_flags.owned == 1 && _zone != 0, NSInternalInconsistencyException);
 
 - (long long) longLongValue
 {
-  char  buf[24];
-
   if (_flags.wide == 1)
-    intBuf_u((GSStr)self, buf);
+    return intValue_u((GSStr)self, LLONG_MIN, LLONG_MAX);
   else
-    intBuf_c((GSStr)self, buf);
-  return strtoll(buf, 0, 10);
+    return intValue_c((GSStr)self, LLONG_MIN, LLONG_MAX);
 }
 
 - (const char*) lossyCString
@@ -6529,7 +6509,9 @@ constantIsEqual(NXConstantString *self, id anObject)
 
 - (int) intValue
 {
-  return strtol((const char*)nxcsptr, 0, 10);
+  long long	v = strtoll((const char*)nxcsptr, 0, 10);
+
+  return (v > INT_MAX) ? INT_MAX : (v < INT_MIN) ? INT_MIN : (int)v;
 }
 
 - (NSInteger) integerValue
