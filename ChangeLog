@@ -1,5 +1,13 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/NSURLProtocol.m: ([_NSHTTPURLProtocol -startLoading]) Add a
+	missing path before the query or fragment, whichever comes first, and
+	fail if there is still no path instead of trying for ever.
+	* Tests/base/NSURLConnection/redirect-empty-path.m: Test redirects to
+	URLs without a path.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/NSURLProtocol.m: ([_NSHTTPURLProtocol -stopLoading]) Forget
 	the body being sent, so that the request with a credential has the
 	whole body.

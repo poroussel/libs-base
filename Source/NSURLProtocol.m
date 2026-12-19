@@ -25,6 +25,7 @@
 #import "common.h"
 
 //#define	EXPOSE_NSURLProtocol_IVARS	1
+#import "Foundation/NSCharacterSet.h"
 #import "Foundation/NSError.h"
 #import "Foundation/NSHost.h"
 #import "Foundation/NSNotification.h"
@@ -1029,22 +1030,29 @@ typedef struct {
     {
       NSString		*s = [[this->request URL] absoluteString];
       NSURL		*url;
+      NSRange		pos;
 
-      if ([s rangeOfString: @"?"].length > 0)
+      /* The path goes before the query or fragment, whichever comes first.
+       */
+      pos = [s rangeOfCharacterFromSet:
+	[NSCharacterSet characterSetWithCharactersInString: @"?#"]];
+      if (pos.length > 0)
         {
-	  s = [s stringByReplacingString: @"?" withString: @"/?"];
-	}
-      else if ([s rangeOfString: @"#"].length > 0)
-        {
-	  s = [s stringByReplacingString: @"#" withString: @"/#"];
+	  s = [NSString stringWithFormat: @"%@/%@",
+	    [s substringToIndex: pos.location],
+	    [s substringFromIndex: pos.location]];
 	}
       else
         {
           s = [s stringByAppendingString: @"/"];
 	}
       url = [NSURL URLWithString: s];
-      if (url == nil)
+      IF_NO_ARC([[self retain] autorelease];)	// The client may release us
+      if ([[url pathWithEscapes] length] == 0)
 	{
+	  /* Not a URL with a host (eg. 'http:x'): redirecting to it would
+	   * bring us back here for ever.
+	   */
 	  NSError	*e;
 
 	  e = [NSError errorWithDomain: @"Invalid redirect request"
@@ -1060,7 +1068,6 @@ typedef struct {
 
 	  r = [[this->request mutableCopy] autorelease];
 	  [r setURL: url];
-	  AUTORELEASE(RETAIN(self));
 	  [this->client URLProtocol: self
 	     wasRedirectedToRequest: r
 		   redirectResponse: nil];
