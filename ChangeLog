@@ -1,5 +1,12 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/NSIndexSet.m: ([-indexLessThanIndex:],
+	[-indexLessThanOrEqualToIndex:]) Return the last index of the set,
+	not NSNotFound, for an index beyond its last range.
+	* Tests/base/NSIndexSet/indexLessThan.m: Test it.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/NSXMLNode.m: Compare attributes of elements only, and do not
 	compare the declarations that entity references refer to.
 	* Tests/base/NSXMLDocument/equal-entity-references.m: Test it.

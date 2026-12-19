@@ -573,16 +573,23 @@ static inline NSRange rangeAtPosition(GSIArray array, NSUInteger pos,
     {
       return NSNotFound;
     }
-  if (_array == 0 || GSIArrayCount(_array) == 0
-    || (pos = posForIndex(_array, anIndex)) >= GSIArrayCount(_array))
+  if (_array == 0 || GSIArrayCount(_array) == 0)
     {
       return NSNotFound;
     }
-  r = GSIArrayItemAtIndex(_array, pos).ext;
-  if (NSLocationInRange(anIndex, r))
+  pos = posForIndex(_array, anIndex);
+  if (pos < GSIArrayCount(_array))
     {
-      return anIndex;
+      r = GSIArrayItemAtIndex(_array, pos).ext;
+      if (NSLocationInRange(anIndex, r))
+	{
+	  return anIndex;
+	}
     }
+  /* The index is in none of the ranges: the one before it, if any, is
+   * the last of the previous range (the last range if anIndex is after
+   * all of them).
+   */
   if (pos-- == 0)
     {
       return NSNotFound;
@@ -596,16 +603,23 @@ static inline NSRange rangeAtPosition(GSIArray array, NSUInteger pos,
   NSUInteger	pos;
   NSRange	r;
 
-  if (_array == 0 || GSIArrayCount(_array) == 0
-    || (pos = posForIndex(_array, anIndex)) >= GSIArrayCount(_array))
+  if (_array == 0 || GSIArrayCount(_array) == 0)
     {
       return NSNotFound;
     }
-  r = GSIArrayItemAtIndex(_array, pos).ext;
-  if (NSLocationInRange(anIndex, r))
+  pos = posForIndex(_array, anIndex);
+  if (pos < GSIArrayCount(_array))
     {
-      return anIndex;
+      r = GSIArrayItemAtIndex(_array, pos).ext;
+      if (NSLocationInRange(anIndex, r))
+	{
+	  return anIndex;
+	}
     }
+  /* The index is in none of the ranges: the one before it, if any, is
+   * the last of the previous range (the last range if anIndex is after
+   * all of them).
+   */
   if (pos-- == 0)
     {
       return NSNotFound;
