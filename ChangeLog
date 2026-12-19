@@ -1,5 +1,12 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/GSFTPURLHandle.m: ([GSTelnetHandle -_didRead:]) Remove telnet
+	commands from where they are, and wait for incomplete ones.
+	* Tests/base/NSURLHandle/ftp-telnet.m: Test telnet commands in several
+	places of replies.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/GSFTPURLHandle.m: ([GSTelnetHandle -_newString:]) New, reads
 	replies which are not UTF-8 as Latin-1.
 	* Tests/base/NSURLHandle/ftp-latin1.m: Test a reply in Latin-1.

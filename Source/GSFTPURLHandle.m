@@ -269,7 +269,7 @@ NSString * const GSTelnetTextKey = @"GSTelnetTextKey";
       unsigned int	s = 0;
       int		old;
       int		len;
-      int		i;	// May be negative.
+      int		i;
 
       if (d != nil)
 	{
@@ -286,77 +286,51 @@ NSString * const GSTelnetTextKey = @"GSTelnetTextKey";
 	  c = ptr[i];
 	  if (c == IAC)
 	    {
-	      if (i < len - 1)
-		{
-		  c = ptr[i+1];
-		  if (c == WILL || c == WONT || c == DO || c == DONT)
-		    {
-		      /*
-		       * refuse any negotiation attempts.
-		       */
-		      if (c == WILL || c == DO)
-			{
-			  unsigned char	opt[3];
+	      int	skip;
 
-			  if (toWrite == nil)
-			    {
-			      toWrite = [NSMutableData alloc];
-			      toWrite = [toWrite initWithCapacity: 12];
-			    }
-			  opt[0] = IAC;
-			  if (c == DO)
-			    {
-			      opt[1] = WONT;
-			    }
-			  else
-			    {
-			      opt[1] = DONT;
-			    }
-			  opt[2] = ptr[i+2];
-			  [toWrite appendBytes: opt length: 3];
-			}
-		      if (i < len - 2)
-			{
-// NSLog(@"Command: %d %d", ptr[1], ptr[2]);
-			  len -= 3;
-			  if (len - i > 0)
-			    {
-			      memmove(ptr, &ptr[3], len - i);
-			    }
-			  i--;			// Try again.
-			}
-		      else
-			{
-			  i--;
-			  break;		// Need more data
-			}
-		    }
-		  else if (c == IAC)		// Escaped IAC
+	      if (i + 1 >= len)
+		{
+		  break;		// Need more data
+		}
+	      c = ptr[i+1];
+	      if (c == WILL || c == WONT || c == DO || c == DONT)
+		{
+		  if (i + 2 >= len)
 		    {
-		      len--;
-		      if (len - i > 0)
-			{
-			  memmove(ptr, &ptr[1], len - i);
-			}
+		      break;		// Need more data
 		    }
-		  else
+		  /*
+		   * refuse any negotiation attempts.
+		   */
+		  if (c == WILL || c == DO)
 		    {
-// NSLog(@"Command: %d", ptr[1]);
-		      /*
-		       * Strip unimplemented escape sequence.
-		       */
-		      len -= 2;
-		      if (len - i > 0)
+		      unsigned char	opt[3];
+
+		      if (toWrite == nil)
 			{
-			  memmove(ptr, &ptr[2], len - i);
+			  toWrite = [NSMutableData alloc];
+			  toWrite = [toWrite initWithCapacity: 12];
 			}
-		      i--;	// Try again from here.
+		      opt[0] = IAC;
+		      opt[1] = (c == DO) ? WONT : DONT;
+		      opt[2] = ptr[i+2];
+		      [toWrite appendBytes: opt length: 3];
 		    }
+		  skip = 3;
+		}
+	      else if (c == IAC)
+		{
+		  skip = 1;		// Escaped IAC, keep one
 		}
 	      else
 		{
-		  i--;
-		  break;	// Need more data
+		  skip = 2;		// Unimplemented escape sequence
+		}
+	      len -= skip;
+	      memmove(&ptr[i], &ptr[i + skip], len - i);
+	      if (skip > 1)
+		{
+		  i--;			// Try again from here
 		}
 	    }
 	  else if (c == '\r' && (int)i < len - 1 && ptr[i+1] == '\n')
