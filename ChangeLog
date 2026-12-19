@@ -1,5 +1,11 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/NSURLSessionTask.m: Ignore interim (1xx) responses.
+	* Tests/base/NSURLSession/interim-response.m: Test a response which
+	follows an interim one.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/NSURLSessionTask.m: Read headers which are not UTF-8 as
 	Latin-1.
 	* Tests/base/NSURLSession/latin1-header.m: Test a header in Latin-1.

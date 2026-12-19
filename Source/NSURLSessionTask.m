@@ -547,10 +547,17 @@ header_callback(char *ptr, size_t size, size_t nitems, void *userdata)
       handle = [task _easyHandle];
       numberOfRedirects = [task _numberOfRedirects] + 1;
 
-      [task _setNumberOfRedirects: numberOfRedirects];
       [task _setHeaderCallbackCount: 0];
 
       curl_easy_getinfo(handle, CURLINFO_RESPONSE_CODE, &statusCode);
+      if (statusCode >= 100 && statusCode < 200 && statusCode != 101)
+        {
+          /* An interim response (eg. 100 Continue): the final one follows.
+           */
+          [headerFields removeAllObjects];
+          return size * nitems;
+        }
+      [task _setNumberOfRedirects: numberOfRedirects];
       curl_easy_getinfo(handle, CURLINFO_EFFECTIVE_URL, &effURL);
 
       if (nil == (version = [taskData objectForKey: @"version"]))
