@@ -1,5 +1,12 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/GSeq.h: Use our own tolower function in literal, case
+	insensitive comparisons whenever 8-bit strings are stored as Latin-1,
+	whatever the default C string encoding is.
+	* Tests/base/NSString/literal-case-latin1.m: Test it.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/GSString.m: Do not handle characters as encoded data: keep
 	a byte order mark (or U+FFFE) at the start of those that a string is
 	made from, or that a mutable copy is made of.

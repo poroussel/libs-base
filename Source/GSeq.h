@@ -477,7 +477,7 @@ GSEQ_STRCOMP(NSString *ss, NSString *os, NSUInteger mask, NSRange aRange)
       if (mask & NSCaseInsensitiveSearch)
 	{
 #if	GSEQ_O == GSEQ_CS || GSEQ_S == GSEQ_CS
-          if (GSPrivateDefaultCStringEncoding() == NSISOLatin1StringEncoding)
+          if (internalEncoding == NSISOLatin1StringEncoding)
             {
               /* Using latin1 internally, rather than native encoding,
                * so we can't use native tolower() function.
