@@ -1137,6 +1137,24 @@ isEqualTree(xmlNodePtr nodeA, xmlNodePtr nodeB)
   GS_CREATE_INTERNAL(NSXMLNode);
 }
 
+/* Make sure that the tree this node is in has a document with a list of
+ * placeholder namespaces.  If that needs a private document it belongs to
+ * the object for the top of the tree, as that is what frees the tree.
+ */
+- (void) _ensurePlaceholders
+{
+  xmlNodePtr	top = internal->node.node;
+
+  while (top->parent != NULL)
+    {
+      top = top->parent;
+    }
+  if (ensure_oldNs(top))
+    {
+      GSIVar([NSXMLNode _objectForNode: top], detached) = top->doc;
+    }
+}
+
 - (id) _initWithNode: (xmlNodePtr)theNode kind: (NSXMLNodeKind)theKind
 {
   if ((self = [super init]))
@@ -1213,10 +1231,7 @@ isEqualTree(xmlNodePtr nodeA, xmlNodePtr nodeB)
           BOOL willUseManualLinking;
 #endif
 
-	  if (ensure_oldNs(parentNode))
-	    {
-	      internal->detached = parentNode->doc;
-	    }
+          [self _ensurePlaceholders];
 
           ns = tmp->oldNs;
           while (ns != NULL)
@@ -2735,10 +2750,7 @@ execute_xpath(xmlNodePtr node, NSString *xpath_exp, NSDictionary *constants,
                     {
                       xmlNsPtr oldNs;
 
-		      if (ensure_oldNs(theNode))
-			{
-			  internal->detached = theNode->doc;
-			}
+                      [self _ensurePlaceholders];
 
                       // Fake the name space and fix it later
                       // This function is private, so re reimplemt it.
@@ -2895,10 +2907,7 @@ execute_xpath(xmlNodePtr node, NSString *xpath_exp, NSDictionary *constants,
             {
               xmlNsPtr oldNs;
               
-              if (ensure_oldNs(theNode))
-		{
-		  internal->detached = theNode->doc;
-		}
+              [self _ensurePlaceholders];
               
               // Fake the name space and fix it later
               // This function is private, so re reimplemt it.

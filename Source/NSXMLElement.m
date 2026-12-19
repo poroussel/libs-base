@@ -296,12 +296,54 @@ searchPlaceholderNs(xmlNodePtr node, const xmlChar *prefix)
       return;
     }
 
-  if (theNode->doc == NULL && attr->doc != NULL && attr->doc->dict != NULL
-    && ensure_oldNs(theNode))
+  if (attr->doc != NULL && (attr->ns != NULL || attr->doc->dict != NULL))
     {
       /* Strings of the attribute may be in the dictionary of its document:
        * they can only be moved out to another document. */
-      internal->detached = theNode->doc;
+      [self _ensurePlaceholders];
+    }
+
+  if (attr->ns != NULL)
+    {
+      const xmlChar	*href = attr->ns->href;
+
+      if (href == NULL)
+        {
+          xmlNsPtr	ns;
+
+          ns = xmlSearchNs(theNode->doc, theNode, attr->ns->prefix);
+          href = (ns == NULL) ? NULL : ns->href;
+        }
+      oldAttr = xmlHasNsProp(theNode, attr->name, href);
+    }
+  else
+    {
+      oldAttr = xmlHasProp(theNode, attr->name);
+    }
+
+  if (NULL != oldAttr)
+    {
+      /*
+       * As per Cocoa documentation, we only add the attribute if it's not
+       * already set. xmlHasProp() also looks at the DTD for default attributes
+       * and we need  to make sure that we only bail out here on #FIXED
+       * attributes.
+       */
+
+      // Do not replace plain attributes.
+      if (XML_ATTRIBUTE_NODE == oldAttr->type)
+	{
+	  return;
+	}
+      else if (XML_ATTRIBUTE_DECL == oldAttr->type)
+	{
+	  // If the attribute is from a DTD, do not replace it if it's #FIXED
+	  xmlAttributePtr attrDecl = (xmlAttributePtr)oldAttr;
+	  if (XML_ATTRIBUTE_FIXED == attrDecl->def)
+	    {
+	      return;
+	    }
+	}
     }
 
   if (attr->ns != NULL)
@@ -351,7 +393,7 @@ searchPlaceholderNs(xmlNodePtr node, const xmlChar *prefix)
                 {
                   if (last == NULL)
                     {
-                      tmp->oldNs = NULL;
+                      tmp->oldNs = cur->next;
                     }
                   else
                     {
@@ -365,7 +407,6 @@ searchPlaceholderNs(xmlNodePtr node, const xmlChar *prefix)
             }
 
           // Insert in new
-          ensure_oldNs(theNode);
           oldNs1 = theNode->doc->oldNs;
           while (oldNs1)
             {
@@ -390,9 +431,11 @@ searchPlaceholderNs(xmlNodePtr node, const xmlChar *prefix)
       if (xmlDOMWrapAdoptNode(NULL, attr->doc, (xmlNodePtr)attr,
         theNode->doc, theNode, 0) != 0)
         {
-          /* The failed adoption set attr->doc but left the value nodes.  */
+          /* The failed adoption set attr->doc but left the value nodes,
+           * whose strings may be in the dictionary of the old document.
+           */
           attr->doc = tmp;
-          xmlSetTreeDoc((xmlNodePtr)attr, theNode->doc);
+          move_tree_to_doc((xmlNodePtr)attr, theNode->doc);
         }
       if (resolved && NULL == ns->href)
         {
@@ -407,40 +450,10 @@ searchPlaceholderNs(xmlNodePtr node, const xmlChar *prefix)
         }
       xmlFreeDoc(tmp);
 
-      oldAttr = xmlHasNsProp(theNode, attr->name, ns->href);
     }
-  else
+  else if (attr->doc != NULL && attr->doc == GSIVar(attribute, detached))
     {
-      if (attr->doc != NULL && attr->doc == GSIVar(attribute, detached))
-        {
-          own = attr->doc;
-        }
-      oldAttr = xmlHasProp(theNode, attr->name);
-    }
-
-  if (NULL != oldAttr)
-    {
-      /*
-       * As per Cocoa documentation, we only add the attribute if it's not
-       * already set. xmlHasProp() also looks at the DTD for default attributes
-       * and we need  to make sure that we only bail out here on #FIXED
-       * attributes.
-       */
-
-      // Do not replace plain attributes.
-      if (XML_ATTRIBUTE_NODE == oldAttr->type)
-	{
-	  return;
-	}
-      else if (XML_ATTRIBUTE_DECL == oldAttr->type)
-	{
-	  // If the attribute is from a DTD, do not replace it if it's #FIXED
-	  xmlAttributePtr attrDecl = (xmlAttributePtr)oldAttr;
-	  if (XML_ATTRIBUTE_FIXED == attrDecl->def)
-	    {
-	      return;
-	    }
-	}
+      own = attr->doc;
     }
   if (own != NULL && theNode->doc != NULL)
     {

@@ -1,5 +1,18 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/NSXMLNode.m: ([NSXMLNode -_ensurePlaceholders]) New, gives
+	the private document of a tree to the object for its top node, which
+	is what frees the tree, instead of to any node in it.
+	* Source/NSXMLPrivate.h: Declare it.
+	* Source/NSXMLElement.m: ([NSXMLElement -addAttribute:]) Use it.  Look
+	for an existing attribute before moving the new one to the document,
+	and move all of its strings.  Do not lose the other placeholder
+	namespaces when moving the first one.
+	* Tests/base/NSXMLNode/private-document.m: Test trees which need a
+	private document.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/GSString.m: intBuf_u(): do not give characters beyond
 	the range of unsigned char to isspace() and isdigit().
 	* Tests/base/NSString/integer-wide.m: Test that no character beyond
