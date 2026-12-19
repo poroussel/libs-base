@@ -4116,9 +4116,9 @@ nameServer(const char* name, const char* host, int op, int ptype, struct sockadd
       gdomap_log(LOG_ERR);
       return -1;
     }
-  if (len > 0xffff)
+  if (len > GDO_NAME_MAX_LEN)
     {
-      snprintf(ebuf, sizeof(ebuf), "name length to large.");
+      snprintf(ebuf, sizeof(ebuf), "name length too large.");
       gdomap_log(LOG_ERR);
       return -1;
     }
