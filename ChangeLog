@@ -1,5 +1,12 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/NSURLSessionTask.m: Give a 3xx response without a valid
+	Location to the delegate, instead of failing.
+	* Tests/base/NSURLSession/redirect-no-location.m: Test 3xx responses
+	without a valid Location.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/NSURLSessionTask.m: Accept headers ending with a bare newline.
 	* Tests/base/NSURLSession/bare-newlines.m: Test headers ending with a
 	bare newline.

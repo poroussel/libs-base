@@ -602,6 +602,7 @@ header_callback(char *ptr, size_t size, size_t nitems, void *userdata)
         && statusCode < 400)
         {
           NSString	*location;
+          NSURL		*redirectURL;
 
           /*
            * RFC 7231: 7.1.2  Location [Header]
@@ -614,13 +615,13 @@ header_callback(char *ptr, size_t size, size_t nitems, void *userdata)
            * ([RFC3986], Section 5).
            */
           location = [headerFields objectForKey: @"Location"];
-          if (nil != location)
+          /* baseURL is only used, if location is a relative reference */
+          redirectURL = (nil == location) ? (NSURL*)nil
+            : [NSURL URLWithString: location relativeToURL: url];
+          if (nil != redirectURL)
             {
-              NSURL			*redirectURL;
               NSMutableURLRequest 	*newRequest;
 
-              /* baseURL is only used, if location is a relative reference */
-              redirectURL = [NSURL URLWithString: location relativeToURL: url];
               newRequest = AUTORELEASE([[task originalRequest] mutableCopy]);
               [newRequest setURL: redirectURL];
 
@@ -707,28 +708,9 @@ header_callback(char *ptr, size_t size, size_t nitems, void *userdata)
               [headerFields removeAllObjects];
               return size * nitems;
             }
-          else
-            {
-              NSError	*error;
-              NSString	*errorString;
-
-              errorString = [NSString
-                             stringWithFormat:
-                             @"task=%@ status=%ld has no Location header",
-                             task, statusCode];
-              error = [NSError errorWithDomain: NSURLErrorDomain
-					  code: NSURLErrorBadServerResponse
-				      userInfo:
-		[NSDictionary dictionaryWithObjectsAndKeys:
-		  errorString, NSLocalizedDescriptionKey,
-		  nil]];
-
-              NSDebugLLog(GS_NSURLSESSION_DEBUG_KEY, @"%@", errorString);
-
-              [taskData setObject: error forKey: NSUnderlyingErrorKey];
-
-              return 0;
-            }
+          /* Without a valid Location (eg. 304 Not Modified) this is the
+           * response.
+           */
         }
 
       [headerFields removeAllObjects];
