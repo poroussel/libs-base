@@ -150,6 +150,7 @@ static	errbuf[BUFSIZ];
 
 #define QUEBACKLOG	(16)	/* How many coonections to queue.	*/
 #define	MAX_IFACE	(256)	/* How many network interfaces.		*/
+#define	MAX_CHANS	(FD_SETSIZE - 16)	/* How many channels.	*/
 #define	IASIZE		(sizeof(struct in_addr))
 
 #define	MAX_EXTRA	((GDO_NAME_MAX_LEN - 2 * IASIZE)/IASIZE)
@@ -2305,6 +2306,35 @@ init_probe()
 }
 
 /*
+ *	Name -		drop_oldest()
+ *	Purpose -	Close the connection which has been open for longest,
+ *			to make room for a new one.  Requests are short, so
+ *			it is most likely one whose client sends nothing.
+ */
+static void
+drop_oldest()
+{
+  unsigned int	i;
+
+  for (i = 0; i < _rInfoCount; i++)	/* Oldest first.	*/
+    {
+      SOCKET	s = _rInfo[i].s;
+
+      if (s != tcp_desc && s != udp_desc)
+	{
+	  if (debug)
+	    {
+	      snprintf(ebuf, sizeof(ebuf),
+		"too many connections - closing chan %ld", (long int)s);
+	      gdomap_log(LOG_DEBUG);
+	    }
+	  clear_chan(s);
+	  return;
+	}
+    }
+}
+
+/*
  *	Name -		handle_accept()
  *	Purpose -	Handle an incoming connection, setting up resources
  *			for the request. Ensure that the channel is in
@@ -2317,8 +2347,19 @@ handle_accept()
   socklen_t		len = sizeof(sa);
   int			desc;
 
+  if (_rInfoCount >= MAX_CHANS)
+    {
+      drop_oldest();
+    }
   memset(&sa, '\0', len);
   desc = accept(tcp_desc, (void*)&sa, &len);
+#if	!defined(__MINGW__)
+  if (desc >= FD_SETSIZE)
+    {
+      close(desc);		/* Can't be used with select().	*/
+      return;
+    }
+#endif
   if (desc >= 0)
     {
       RInfo		*ri;
@@ -2380,15 +2421,28 @@ handle_accept()
 	}
 #endif /* __MINGW__ */
     }
-  else if (debug)
+  else
     {
-      snprintf(ebuf, sizeof(ebuf), "accept failed - errno %d",
 #if	defined(__MINGW__)
-	WSAGetLastError());
+      int	err = WSAGetLastError();
+      int	full = (err == WSAEMFILE);
 #else
-	errno);
+      int	err = errno;
+      int	full = (err == EMFILE || err == ENFILE);
 #endif /* __MINGW__ */
-      gdomap_log(LOG_DEBUG);
+
+      if (debug)
+	{
+	  snprintf(ebuf, sizeof(ebuf), "accept failed - errno %d", err);
+	  gdomap_log(LOG_DEBUG);
+	}
+      if (full)
+	{
+	  /* The new connection is still waiting, and will be accepted
+	   * next time now that a descriptor is free.
+	   */
+	  drop_oldest();
+	}
     }
 }
 
