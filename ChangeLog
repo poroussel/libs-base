@@ -1,5 +1,13 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/Additions/GSMime.m: ([GSMimeParser -parseHeaders:remaining:])
+	What remains is what has not been parsed, rather than all the new
+	data, when the end of the headers is not where it was expected.
+	* Tests/base/GSMime/http-continue-loop.m: Test an interim response
+	with an unusual end of headers.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/NSURLSession.m: ([NSURLSession -dealloc]) Tell the tasks,
 	which may outlive the session.
 	* Source/NSURLSessionTask.m: ([NSURLSessionTask -_forgetSession]) New.

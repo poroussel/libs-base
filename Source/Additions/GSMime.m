@@ -1596,6 +1596,7 @@ wordData(NSString *word, BOOL *encoded)
       [data appendBytes: [d bytes] length: [d length]];
       bytes = (unsigned char*)[data bytes];
       dataEnd = [data length];
+      d = nil;
       /* Fall through to parse the headers so far.
        */
     }
@@ -1646,6 +1647,25 @@ wordData(NSString *word, BOOL *encoded)
 	{
 	  flags.hadErrors = 1;
 	  return NO;	/* Header not parsed properly.	*/
+	}
+    }
+
+  if (input < dataEnd)
+    {
+      NSMutableData	*m;
+
+      /* The headers ended before the place where we expected it: what follows
+       * has not been parsed.
+       */
+      m = [NSMutableData dataWithBytes: bytes + input length: dataEnd - input];
+      if (d != nil)
+	{
+	  [m appendData: d];
+	}
+      d = m;
+      if (body != 0)
+	{
+	  *body = d;
 	}
     }
 
