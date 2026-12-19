@@ -1,5 +1,11 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/GSFTPURLHandle.m: Fail for a missing file: only load an empty
+	listing if the server says that the path is not a plain file.
+	* Tests/base/NSURLHandle/ftp-not-found.m: Test a missing file.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/GSFTPURLHandle.m: Do not observe the data connection when
 	there is none: cancelled by a client, or could not be opened.
 	* Tests/base/NSURLHandle/ftp-cancel.m:

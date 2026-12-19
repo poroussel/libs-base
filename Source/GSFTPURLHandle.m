@@ -805,7 +805,7 @@ static NSLock			*urlLock = nil;
 	       * the path was a valid directory.  We try to catch some of
 	       * those cases and produce an empty listing instead.
 	       */
-	      if (r.location > 0)
+	      if (r.length > 0)
 		{
 		  NSNotificationCenter	*nc;
 
