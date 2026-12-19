@@ -2225,7 +2225,8 @@ intBuf_u(GSStr self, char *buf)
   unsigned  i = 0;
   unsigned  j = 0;
 
-  while (i < c && isspace(self->_contents.u[i]))
+  /* The functions of ctype.h are only defined for 8-bit characters. */
+  while (i < c && self->_contents.u[i] < 128 && isspace(self->_contents.u[i]))
     {
       i++;
     }
@@ -2239,7 +2240,8 @@ intBuf_u(GSStr self, char *buf)
           i++;
         }
     }
-  while (i < c && j < 20 && isdigit(self->_contents.u[i]))
+  while (i < c && j < 20
+    && self->_contents.u[i] >= '0' && self->_contents.u[i] <= '9')
     {
       buf[j++] = (char)self->_contents.u[i++];
     }

@@ -1,5 +1,12 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/GSString.m: intBuf_u(): do not give characters beyond
+	the range of unsigned char to isspace() and isdigit().
+	* Tests/base/NSString/integer-wide.m: Test that no character beyond
+	U+00FF is a digit or a space.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/GSeq.h: Use our own tolower function in literal, case
 	insensitive comparisons whenever 8-bit strings are stored as Latin-1,
 	whatever the default C string encoding is.
