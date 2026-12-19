@@ -296,6 +296,12 @@ socket_callback(
 {
   shouldExit = YES;
 }
+
+- (void) dealloc
+{
+  RELEASE(port);
+  [super dealloc];
+}
 @end
 
 // ########### NSURLSession Implementation
@@ -557,9 +563,10 @@ static NSURLSession * sharedSession = nil;
   curl_multi_remove_handle(internal->_multiHandle, [task _easyHandle]);
 
   /* -_transferFinishedWithCode: may release the last reference to the
-   * session, so keep both alive across the call.
+   * session, so keep both alive across the call.  The callers still use the
+   * session and libcurl, so it must not go before they are done.
    */
-  RETAIN(self);
+  IF_NO_ARC([[self retain] autorelease];)
   RETAIN(task);
   [internal->_tasks removeObject: task];
   [task _transferFinishedWithCode: code];
@@ -590,8 +597,6 @@ static NSURLSession * sharedSession = nil;
        */
       DESTROY(internal->_delegate);
     }
-
-  RELEASE(self);
 }
 
 /* Called on the work thread when a task was redirected too often. */
@@ -1383,8 +1388,19 @@ static NSURLSession * sharedSession = nil;
        * transiently resurrect a session already at zero retain count.  A
        * pending timer would retain self and defer dealloc, so none is pending
        * here.
+       *
+       * The last reference may also be released by the work thread itself, at
+       * the end of a task.  It can not wait for itself: it exits once it is
+       * back in its loop, where it only uses the helper (which it retains).
        */
-      if (internal->_workHelper != nil)
+      if (internal->_workHelper != nil
+	&& [NSThread currentThread] == internal->_workHelper->thread)
+	{
+	  [internal->_workHelper stop];
+	  RELEASE(internal->_workHelper->thread);
+	  RELEASE(internal->_workHelper);
+	}
+      else if (internal->_workHelper != nil)
 	{
 	  [internal->_workHelper performSelector: @selector(stop)
 			      onThread: internal->_workHelper->thread
@@ -1395,7 +1411,6 @@ static NSURLSession * sharedSession = nil;
 	      [NSThread sleepForTimeInterval: 0.001];
 	    }
 	  RELEASE(internal->_workHelper->thread);
-	  RELEASE(internal->_workHelper->port);
 	  RELEASE(internal->_workHelper);
 	}
 

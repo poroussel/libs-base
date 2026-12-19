@@ -1,5 +1,14 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/NSURLSession.m: ([NSURLSession -dealloc]) Do not wait for the
+	work thread when called by it.  ([NSURLSession
+	-_finishTask:withCode:]) Keep the session until the callers are done.
+	Release the port with the helper.
+	* Tests/base/NSURLSession/release.m: Test releasing a session before
+	its task ends.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/NSURLSession.m:
 	* Source/NSURLSessionPrivate.h:
 	* Source/NSURLSessionTaskPrivate.h:
