@@ -1,5 +1,13 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/GSFTPURLHandle.m: ([GSFTPURLHandle -loadInBackground]) Wait
+	for entire lines.  ([GSFTPURLHandle -endLoadInBackground]) Forget an
+	unfinished reply.
+	* Tests/base/NSURLHandle/ftp-split-reply.m: Test replies received in
+	pieces.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/GSFTPURLHandle.m: ([GSTelnetHandle -_didRead:]) Remove telnet
 	commands from where they are, and wait for incomplete ones.
 	* Tests/base/NSURLHandle/ftp-telnet.m: Test telnet commands in several

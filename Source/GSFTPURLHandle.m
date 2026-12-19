@@ -963,6 +963,7 @@ static NSLock			*urlLock = nil;
 	}
       [nc removeObserver: self name: GSTelnetNotification object: cHandle];
       DESTROY(cHandle);
+      DESTROY(term);
       state = idle;
     }
   [super endLoadInBackground];
@@ -1010,6 +1011,7 @@ static NSLock			*urlLock = nil;
       return;
     }
   cHandle = [[GSTelnetHandle alloc] initWithHandle: sock isConnected: NO];
+  [cHandle setLineMode: YES];		// We need entire replies
   nc = [NSNotificationCenter defaultCenter];
   [nc addObserver: self
          selector: @selector(_control:)
