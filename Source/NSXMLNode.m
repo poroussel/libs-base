@@ -2314,6 +2314,11 @@ execute_xpath(xmlNodePtr node, NSString *xpath_exp, NSDictionary *constants,
   else
     {
       newNode = xmlCopyNode([self _node], 1); // make a deep copy
+      if (newNode != NULL && newNode->type == XML_DOCUMENT_NODE
+        && ((xmlDocPtr)newNode)->intSubset != NULL)
+        {
+          link_attributes(((xmlDocPtr)newNode)->intSubset);
+        }
     }
   if (newNode == NULL)
     {

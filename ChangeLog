@@ -1,5 +1,12 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/NSXMLNode.m: ([NSXMLNode -copyWithZone:]) Use
+	link_attributes() for the DTD in the copy of a document.
+	* Tests/base/NSXMLDocument/copy-validation.m: Test the validation of a
+	copy.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/NSXMLNode.m: own_entity_ref_names(): New.  ([NSXMLNode
 	-_insertChild:atIndex:]) Use it, so that the names of the entity
 	references in a tree do not stay in the dictionary of its old
