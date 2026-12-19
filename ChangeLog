@@ -1,5 +1,13 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/NSLocale.m: ([NSLocale +componentsFromLocaleIdentifier:],
+	[NSLocale -initWithLocaleIdentifier:]) Terminate the strings that ICU
+	does not, when they fill the buffer.
+	* Tests/base/NSLocale/long-identifiers.m: Test identifiers which fill
+	the buffer.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/NSIndexSet.m: ([NSIndexSet -indexLessThanIndex:],
 	[NSIndexSet -indexLessThanOrEqualToIndex:]) Return the last index of
 	the set, not NSNotFound, for an index beyond its last range.

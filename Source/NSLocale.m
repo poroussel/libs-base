@@ -318,7 +318,10 @@ static NSRecursiveLock *classLock = nil;
 + (NSDictionary *) componentsFromLocaleIdentifier: (NSString *) string
 {
 #if	GS_USE_ICU == 1
-  char buffer[ULOC_KEYWORD_AND_VALUES_CAPACITY];
+  /* One more than ICU is told, as it does not terminate (and only warns
+   * about) a value which fills the buffer.
+   */
+  char buffer[ULOC_KEYWORD_AND_VALUES_CAPACITY + 1];
   const char *cLocaleId = [string UTF8String];
   int32_t strLength;
   UEnumeration *enumerator;
@@ -327,6 +330,7 @@ static NSRecursiveLock *classLock = nil;
   NSMutableDictionary *tmpDict =
     [[NSMutableDictionary alloc] initWithCapacity: 5];
 
+  buffer[ULOC_KEYWORD_AND_VALUES_CAPACITY] = '\0';
   strLength = uloc_getLanguage (cLocaleId, buffer,
     ULOC_KEYWORD_AND_VALUES_CAPACITY, &error);
   if (U_SUCCESS(error) && strLength)
@@ -740,7 +744,8 @@ static NSRecursiveLock *classLock = nil;
   NSLocale	*newLocale;
   NSString	*localeId;
 #if	GS_USE_ICU == 1
-  char cLocaleId[ULOC_FULLNAME_CAPACITY];
+  /* See +componentsFromLocaleIdentifier: for the additional byte. */
+  char cLocaleId[ULOC_FULLNAME_CAPACITY + 1];
   UErrorCode error = U_ZERO_ERROR;
   
   localeId = [NSLocale canonicalLocaleIdentifierFromString: string];
@@ -753,6 +758,7 @@ static NSRecursiveLock *classLock = nil;
       return nil;
     }
   
+  cLocaleId[ULOC_FULLNAME_CAPACITY] = '\0';
   localeId = [NSString stringWithUTF8String: cLocaleId];
 #else
   localeId = [NSLocale canonicalLocaleIdentifierFromString: string];
