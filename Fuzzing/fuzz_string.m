@@ -7,8 +7,6 @@
  * -DFUZZ_KNOWN_BUGS:
  * - the generic code of NSString uses other case tables, and another order
  *   for diacritic insensitive comparisons.
- * -longLongValue and -intValue of the plain subclass still differ for
- * numbers out of range.
  */
 #include "fuzz_ops.h"
 
