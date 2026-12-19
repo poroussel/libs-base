@@ -1,5 +1,14 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/NSURLProtocol.m: Keep the authentication challenge while the
+	client is using it.
+	* Tests/base/NSURLConnection/cancel-challenge.m: Test using a
+	challenge after -cancel.
+	* Tests/base/NSURLConnection/rawServer.h: New, a server sending given
+	bytes.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/NSURLProtocol.m: ([NSURLProtocol -_loadedResponse:data:])
 	New, used for about:, data: and file: URLs.  Stop when the client
 	stops the load, and do not use the receiver after it has been

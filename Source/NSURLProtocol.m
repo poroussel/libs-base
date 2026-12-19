@@ -1454,6 +1454,7 @@ typedef struct {
 	      /* Allow the client to control the credential we send
 	       * or whether we actually send at all.
 	       */
+	      IF_NO_ARC([[_challenge retain] autorelease];)
 	      [this->client URLProtocol: self
 		didReceiveAuthenticationChallenge: _challenge];
 
