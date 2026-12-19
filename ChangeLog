@@ -1,5 +1,14 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/NSObjCRuntime.m: nameFromString(): New, gives names to the
+	runtime in UTF-8, without using the stack for long ones.
+	(NSProtocolFromString(), NSSelectorFromString(), NSClassFromString()):
+	Use it.
+	* Tests/base/Functions/names-not-ascii.m: Test long names, and names
+	which are not ASCII.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/NSXMLNode.m: ([NSXMLNode -copyWithZone:]) Use
 	link_attributes() for the DTD in the copy of a document.
 	* Tests/base/NSXMLDocument/copy-validation.m: Test the validation of a

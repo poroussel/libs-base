@@ -31,6 +31,45 @@
 
 #import "Foundation/NSException.h"
 
+#define	NAME_SIZE	256
+
+/* Get a name in UTF-8, as the runtime has it, in buf if it is ASCII and
+ * fits.  Returns NULL for a string which is not valid.
+ */
+static const char *
+nameFromString(NSString *string, char buf[NAME_SIZE])
+{
+  NSUInteger	length = [string length];
+  const char	*name = NULL;
+
+  if (length < NAME_SIZE)
+    {
+      unichar		u[NAME_SIZE];
+      NSUInteger	i;
+
+      [string getCharacters: u range: NSMakeRange(0, length)];
+      for (i = 0; i < length && u[i] < 128; i++)
+	{
+	  buf[i] = (char)u[i];
+	}
+      if (i == length)
+	{
+	  buf[i] = '\0';
+	  return buf;
+	}
+    }
+  NS_DURING
+    {
+      name = [string cStringUsingEncoding: NSUTF8StringEncoding];
+    }
+  NS_HANDLER
+    {
+      name = NULL;
+    }
+  NS_ENDHANDLER
+  return name;
+}
+
 /**
  * Returns a string object containing the name for
  * aProtocol.  If aProtocol is 0, returns nil.
@@ -52,13 +91,10 @@ NSProtocolFromString(NSString *aProtocolName)
 {
   if (aProtocolName != nil)
     {
-      int	len = [aProtocolName length];
-      char	buf[len+1];
+      char		buf[NAME_SIZE];
+      const char	*name = nameFromString(aProtocolName, buf);
 
-      [aProtocolName getCString: buf
-		      maxLength: len + 1
-		       encoding: NSASCIIStringEncoding];
-      return GSProtocolFromName (buf);
+      return (name == NULL) ? (Protocol*)0 : GSProtocolFromName(name);
     }
   return (Protocol*)0;
 }
@@ -84,13 +120,10 @@ NSSelectorFromString(NSString *aSelectorName)
 {
   if (aSelectorName != nil)
     {
-      int	len = [aSelectorName length];
-      char	buf[len+1];
+      char		buf[NAME_SIZE];
+      const char	*name = nameFromString(aSelectorName, buf);
 
-      [aSelectorName getCString: buf
-		      maxLength: len + 1
-		       encoding: NSASCIIStringEncoding];
-      return sel_registerName (buf);
+      return (name == NULL) ? (SEL)0 : sel_registerName(name);
     }
   return (SEL)0;
 }
@@ -105,13 +138,10 @@ NSClassFromString(NSString *aClassName)
 {
   if (aClassName != nil)
     {
-      int	len = [aClassName length];
-      char	buf[len+1];
+      char		buf[NAME_SIZE];
+      const char	*name = nameFromString(aClassName, buf);
 
-      [aClassName getCString: buf
-		   maxLength: len + 1
-		    encoding: NSASCIIStringEncoding];
-      return objc_lookUpClass (buf);
+      return (name == NULL) ? (Class)0 : objc_lookUpClass(name);
     }
   return (Class)0;
 }
