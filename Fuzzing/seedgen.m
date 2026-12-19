@@ -453,6 +453,25 @@ main(int argc, char **argv)
       put(@"fuzz_http", [NSString stringWithFormat: @"%lu",
 	(unsigned long)j], utf8([a objectAtIndex: j]));
 
+    /* The same for fuzz_urlprotocol, after its options, and followed by a
+     * second connection (0xff 'n').
+     */
+    for (j = 0; j < [a count] * 6; j++)
+      {
+	static const char	opts[6][3] = { {0, 0, 0}, {4, 0, 0}, {2, 1, 2},
+	  {3, 2, 1}, {8, 3, 3}, {1, 4, 1} };
+	NSMutableData		*m;
+
+	m = [NSMutableData dataWithBytes: opts[j % 6] length: 3];
+	[m appendData: utf8([a objectAtIndex: j / 6])];
+	[m appendBytes: "\xffn" length: 2];
+	[m appendData: utf8(@"HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nhe")];
+	[m appendBytes: "\xff" "c" length: 2];
+	[m appendData: utf8(@"llo")];
+	put(@"fuzz_urlprotocol", [NSString stringWithFormat: @"%lu",
+	  (unsigned long)j], m);
+      }
+
   }
 
   /* NSTimeZone: the zones shipped with the system, if any. */

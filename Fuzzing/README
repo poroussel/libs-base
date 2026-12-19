@@ -27,6 +27,9 @@ commonly handle untrusted data:
   fuzz_http        an HTTP response handled as NSURLProtocol does: GSMimeParser
                    in HTTP mode, NSHTTPURLResponse, redirects, cookies and
                    WWW-Authenticate challenges (GSHTTPAuthentication)
+  fuzz_urlprotocol NSURLConnection/NSURLProtocol: what an HTTP server sends on
+                   one or more connections (redirects, authentication), with
+                   a delegate which may cancel; no network is used
   fuzz_cookie      NSHTTPCookie Set-Cookie/Set-Cookie2 parsing
   fuzz_url         NSURL (absolute and relative) and NSURLComponents
   fuzz_uritemplate GSURITemplate (RFC 6570) parsing and expansion
