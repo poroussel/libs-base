@@ -803,6 +803,50 @@ newUInline(unsigned length, NSZone *zone)
   return me;
 }
 
+/* A new string of UTF-16 code units, which it takes over (or frees, if flag
+ * is YES and the string does not need them).  Returns nil for bad data.
+ */
+static id
+newFromCharacters(unichar *u, NSUInteger length, BOOL flag, NSZone *zone)
+{
+  BOOL		isBad = NO;
+  BOOL		isASCII = NO;
+  BOOL		isLatin1 = NO;
+  GSStr		me;
+
+  if (GSUnicode(u, length, &isASCII, &isLatin1, &isBad) != length)
+    {
+      if (flag == YES && u != 0)
+        {
+	  NSZoneFree(NSZoneFromPointer(u), u);
+        }
+      return nil;	// Invalid data
+    }
+
+  if (isASCII == YES
+    || (internalEncoding == NSISOLatin1StringEncoding && isLatin1 == YES))
+    {
+      me = (GSStr)newCInline(length, zone);
+      while (length-- > 0)
+        {
+	  me->_contents.c[length] = u[length];
+        }
+      if (flag == YES && u != 0)
+        {
+	  NSZoneFree(NSZoneFromPointer(u), u);
+        }
+    }
+  else
+    {
+      me = (GSStr)NSAllocateObject(GSUnicodeBufferStringClass, 0, zone);
+      me->_contents.u = u;
+      me->_count = length;
+      me->_flags.wide = 1;
+      me->_flags.owned = flag;
+    }
+  return (id)me;
+}
+
 @implementation NSString (RegressionTesting)
 /* This method is provided to enable regression tests to ensure they are
  * using an object whose internal representation is wide (unicode) text,
@@ -1605,9 +1649,6 @@ fixBOM(unsigned char **bytes, NSUInteger*length, BOOL *owned,
 	      freeWhenDone: (BOOL)flag
 {
   GSCharPtr	chars = { .u = 0 };
-  BOOL		isBad = NO;
-  BOOL		isASCII = NO;
-  BOOL		isLatin1 = NO;
   GSStr		me;
 
   if (0 == length)
@@ -1708,38 +1749,51 @@ fixBOM(unsigned char **bytes, NSUInteger*length, BOOL *owned,
       flag = YES;
     }
 
-  length /= sizeof(unichar);
-  if (GSUnicode(chars.u, length, &isASCII, &isLatin1, &isBad) != length)
-    {
-      if (flag == YES && chars.u != 0)
-        {
-	  NSZoneFree(NSZoneFromPointer(chars.u), chars.u);
-        }
-      return nil;	// Invalid data
-    }
+  return newFromCharacters(chars.u, length / sizeof(unichar), flag, myZone);
+}
 
-  if (isASCII == YES
-    || (internalEncoding == NSISOLatin1StringEncoding && isLatin1 == YES))
+/* Characters are not encoded data: a byte order mark (or the noncharacter
+ * which is one for the other byte order) at their start is one of them.
+ */
+- (id) initWithCharacters: (const unichar*)chars
+		   length: (NSUInteger)length
+{
+  unichar	*u;
+
+  if (0 == length)
     {
-      me = (GSStr)newCInline(length, myZone);
-      while (length-- > 0)
-        {
-	  me->_contents.c[length] = chars.u[length];
-        }
-      if (flag == YES && chars.u != 0)
-        {
-	  NSZoneFree(NSZoneFromPointer(chars.u), chars.u);
-        }
+      return (id)@"";
     }
-  else
+  if (0 == chars)
     {
-      me = (GSStr)NSAllocateObject(GSUnicodeBufferStringClass, 0, myZone);
-      me->_contents.u = chars.u;
-      me->_count = length;
-      me->_flags.wide = 1;
-      me->_flags.owned = flag;
+      [NSException raise: NSInvalidArgumentException
+                  format: @"-%@ given NULL pointer",
+        NSStringFromSelector(_cmd)];
     }
-  return (id)me;
+  u = NSZoneMalloc(myZone, length * sizeof(unichar));
+  memcpy(u, chars, length * sizeof(unichar));
+  return newFromCharacters(u, length, YES, myZone);
+}
+
+- (id) initWithCharactersNoCopy: (unichar*)chars
+			 length: (NSUInteger)length
+		   freeWhenDone: (BOOL)flag
+{
+  if (0 == length)
+    {
+      if (YES == flag && 0 != chars)
+        {
+          NSZoneFree(NSZoneFromPointer(chars), chars);
+        }
+      return (id)@"";
+    }
+  if (0 == chars)
+    {
+      [NSException raise: NSInvalidArgumentException
+                  format: @"-%@ given NULL pointer",
+        NSStringFromSelector(_cmd)];
+    }
+  return newFromCharacters(chars, length, flag, myZone);
 }
 
 - (id) initWithFormat: (NSString*)format
@@ -4554,9 +4608,7 @@ agree, create a new GSCInlineString otherwise.
 
   obj = (GSMutableString*)NSAllocateObject(GSMutableStringClass, 0,
     NSDefaultMallocZone());
-  obj = [obj initWithBytes: (const void*)_contents.u
-		    length: _count * sizeof(unichar)
-		  encoding: NSUnicodeStringEncoding];
+  obj = [obj initWithCharacters: _contents.u length: _count];
   return obj;
 }
 
@@ -4565,9 +4617,7 @@ agree, create a new GSCInlineString otherwise.
   GSMutableString	*obj;
 
   obj = (GSMutableString*)NSAllocateObject(GSMutableStringClass, 0, z);
-  obj = [obj initWithBytes: (const void*)_contents.u
-		    length: _count * sizeof(unichar)
-		  encoding: NSUnicodeStringEncoding];
+  obj = [obj initWithCharacters: _contents.u length: _count];
   return obj;
 }
 
@@ -5035,14 +5085,69 @@ NSAssert(_flags.owned == 1 && _zone != 0, NSInternalInconsistencyException);
   return [self initWithCapacity: 0];
 }
 
+/* Initialise with UTF-16 code units, which are freed, or used as the buffer
+ * of the string, if flag is YES.
+ */
+- (id) _initWithCharacters: (unichar*)chars
+		    length: (NSUInteger)length
+		takingOver: (BOOL)shouldFree
+{
+  BOOL		isBad = NO;
+  BOOL		isASCII = NO;
+  BOOL		isLatin1 = NO;
+
+  _flags.owned = YES;
+  _zone = [self zone];
+  if (GSUnicode(chars, length, &isASCII, &isLatin1, &isBad)
+    != length)
+    {
+      DESTROY(self);
+      if (shouldFree == YES && chars != 0)
+        {
+	  NSZoneFree(NSZoneFromPointer(chars), chars);
+        }
+      return nil;	// Invalid data
+    }
+
+  if (isASCII == YES
+    || (internalEncoding == NSISOLatin1StringEncoding && isLatin1 == YES))
+    {
+      _contents.c = NSZoneMalloc(_zone, length);
+      _count = length;
+      _flags.wide = 0;
+      while (length-- > 0)
+        {
+	  _contents.c[length] = chars[length];
+        }
+      if (shouldFree == YES && chars != 0)
+        {
+	  NSZoneFree(NSZoneFromPointer(chars), chars);
+        }
+      return self;
+    }
+  else
+    {
+      if (shouldFree == YES)
+        {
+	  _zone = NSZoneFromPointer(chars);
+	  _contents.u = chars;
+        }
+      else
+	{
+	  _contents.u = NSZoneMalloc(_zone, length * sizeof(unichar));
+	  memcpy(_contents.u, chars, length * sizeof(unichar));
+	}
+      _count = length;
+      _flags.wide = 1;
+      return self;
+    }
+}
+
 - (id) initWithBytes: (const void*)bytes
 	      length: (NSUInteger)length
 	    encoding: (NSStringEncoding)encoding
 {
   unsigned char	*chars = 0;
-  BOOL		isBad = NO;
-  BOOL		isASCII = NO;
-  BOOL		isLatin1 = NO;
   BOOL		shouldFree = NO;
 
   _flags.owned = YES;
@@ -5156,49 +5261,9 @@ NSAssert(_flags.owned == 1 && _zone != 0, NSInternalInconsistencyException);
       shouldFree = YES;
     }
 
-  length /= sizeof(unichar);
-  if (GSUnicode((unichar*)(void*)chars, length, &isASCII, &isLatin1, &isBad)
-    != length)
-    {
-      if (shouldFree == YES && chars != 0)
-        {
-	  NSZoneFree(NSZoneFromPointer(chars), chars);
-        }
-      return nil;	// Invalid data
-    }
-
-  if (isASCII == YES
-    || (internalEncoding == NSISOLatin1StringEncoding && isLatin1 == YES))
-    {
-      _contents.c = NSZoneMalloc(_zone, length);
-      _count = length;
-      _flags.wide = 0;
-      while (length-- > 0)
-        {
-	  _contents.c[length] = ((unichar*)(void*)chars)[length];
-        }
-      if (shouldFree == YES && chars != 0)
-        {
-	  NSZoneFree(NSZoneFromPointer(chars), chars);
-        }
-      return self;
-    }
-  else
-    {
-      if (shouldFree == YES)
-        {
-	  _zone = NSZoneFromPointer(chars);
-	  _contents.u = (unichar*)(void*)chars;
-        }
-      else
-	{
-	  _contents.u = NSZoneMalloc(_zone, length * sizeof(unichar));
-	  memcpy(_contents.u, chars, length * sizeof(unichar));
-	}
-      _count = length;
-      _flags.wide = 1;
-      return self;
-    }
+  return [self _initWithCharacters: (unichar*)(void*)chars
+			    length: length / sizeof(unichar)
+			takingOver: shouldFree];
 }
 
 - (id) initWithBytesNoCopy: (void*)bytes
@@ -5231,14 +5296,34 @@ NSAssert(_flags.owned == 1 && _zone != 0, NSInternalInconsistencyException);
   return self;
 }
 
+- (id) initWithCharacters: (const unichar*)chars
+		   length: (NSUInteger)length
+{
+  if (0 == length)
+    {
+      return [self initWithCapacity: 0];
+    }
+  if (0 == chars)
+    {
+      [NSException raise: NSInvalidArgumentException
+		  format: @"-%@ given NULL pointer",
+	NSStringFromSelector(_cmd)];
+    }
+  return [self _initWithCharacters: (unichar*)chars
+			    length: length
+			takingOver: NO];
+}
+
 - (id) initWithCharactersNoCopy: (unichar*)chars
 			 length: (NSUInteger)length
 		   freeWhenDone: (BOOL)flag
 {
-  return [self initWithBytesNoCopy: (void*)chars
-   			    length: length*sizeof(unichar)
-			  encoding: NSUnicodeStringEncoding
-		      freeWhenDone: flag];
+  self = [self initWithCharacters: chars length: length];
+  if (flag == YES && chars != 0)
+    {
+      NSZoneFree(NSZoneFromPointer(chars), chars);
+    }
+  return self;
 }
 
 - (id) initWithCStringNoCopy: (char*)chars
@@ -5419,9 +5504,7 @@ NSAssert(_flags.owned == 1 && _zone != 0, NSInternalInconsistencyException);
     NSDefaultMallocZone());
 
   if (_flags.wide == 1)
-    obj = [obj initWithBytes: (void*)_contents.u
-		      length: _count * sizeof(unichar)
-		    encoding: NSUnicodeStringEncoding];
+    obj = [obj initWithCharacters: _contents.u length: _count];
   else
     obj = [obj initWithBytes: (void*)_contents.c
 		      length: _count
@@ -5436,9 +5519,7 @@ NSAssert(_flags.owned == 1 && _zone != 0, NSInternalInconsistencyException);
   obj = (GSMutableString*)NSAllocateObject(GSMutableStringClass, 0, z);
 
   if (_flags.wide == 1)
-    obj = [obj initWithBytes: (void*)_contents.u
-		      length: _count * sizeof(unichar)
-		    encoding: NSUnicodeStringEncoding];
+    obj = [obj initWithCharacters: _contents.u length: _count];
   else
     obj = [obj initWithBytes: (char*)_contents.c
 		      length: _count
