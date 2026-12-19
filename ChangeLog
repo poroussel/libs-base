@@ -1,5 +1,22 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/NSValue.m: GSPrivateSkipArchivedType(): New, from the check
+	of archived types in this file.  Limit the size of types.
+	* Source/GSPrivate.h: Declare it.
+	* Source/NSMethodSignature.m: ([+_signatureWithArchivedObjCTypes:])
+	New, returns nil for malformed types.
+	(next_arg()): Do not read the name of an opaque structure or union as
+	its contents.  Give empty ones an alignment.
+	* Source/GSInvocation.h: Declare the new method.
+	* Source/NSInvocation.m: ([-initWithCoder:]) Use it, and refuse
+	arguments that the frame has no room for.
+	* Source/NSDistantObject.m: ([-methodSignatureForSelector:]) Use it
+	for the types from the remote process.
+	* Source/cifframe.m: Handle an empty union.
+	* Tests/base/NSInvocation/archived-types.m: Test it.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/NSLocale.m: ([+componentsFromLocaleIdentifier:],
 	[-initWithLocaleIdentifier:]) Terminate the strings that ICU does
 	not, when they fill the buffer.

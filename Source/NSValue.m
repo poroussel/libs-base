@@ -41,18 +41,46 @@
 
 #include <ctype.h>
 
-/* Strict check of a type encoding read from an archive.  The runtime's
- * type parsing functions (objc_sizeof_type() etc) assume well formed
- * input: they abort() on an unknown type and read past the end of a
- * malformed structure.  Returns a pointer just past the type, or NULL
- * if the encoding is not one we can safely hand to the runtime.
+/* The most values a type from an archive may hold: the runtime computes
+ * sizes as int.
+ */
+#define	MAX_VALUES	(1 << 24)
+
+/* Skip a number which is at most 'max', returns NULL for anything else. */
+static const char *
+skipCount(const char *t, unsigned max)
+{
+  uint64_t	n = 0;
+
+  if (!isdigit((unsigned char)*t))
+    {
+      return NULL;
+    }
+  while (isdigit((unsigned char)*t))
+    {
+      n = n * 10 + (*t++ - '0');
+      if (n > max)
+	{
+	  return NULL;
+	}
+    }
+  return t;
+}
+
+/* See GSPrivateSkipArchivedType().  The type is repeated 'count' times, and
+ * *total is the number of values found so far.
  */
 static const char *
-skipArchivedType(const char *t, unsigned depth)
+skipArchivedType(const char *t, unsigned depth, uint64_t count,
+  uint64_t *total)
 {
   if (depth > 32)
     {
       return NULL;	// Unreasonably deeply nested
+    }
+  if (count > MAX_VALUES || (*total += count) > MAX_VALUES)
+    {
+      return NULL;	// Unreasonably large
     }
   switch (*t++)
     {
@@ -82,25 +110,20 @@ skipArchivedType(const char *t, unsigned depth)
 	return NULL;
 
       case '^':
-	return skipArchivedType(t, depth + 1);
+	{
+	  uint64_t	pointed = 0;
+
+	  return skipArchivedType(t, depth + 1, 1, &pointed);
+	}
 
       case 'b':
 	/* GNU runtime bit-field: b<offset><type><bits> */
-	if (!isdigit((unsigned char)*t))
+	t = skipCount(t, MAX_VALUES);
+	if (NULL == t || *t == '\0' || strchr("cCsSiIlLqQB", *t) == NULL)
 	  {
 	    return NULL;
 	  }
-	while (isdigit((unsigned char)*t)) t++;
-	if (*t == '\0' || strchr("cCsSiIlLqQB", *t) == NULL)
-	  {
-	    return NULL;
-	  }
-	t++;
-	if (!isdigit((unsigned char)*t))
-	  {
-	    return NULL;
-	  }
-	while (isdigit((unsigned char)*t)) t++;
+	t = skipCount(t + 1, 64);
 	return t;
 
       case '[':
@@ -108,8 +131,19 @@ skipArchivedType(const char *t, unsigned depth)
 	  {
 	    return NULL;
 	  }
-	while (isdigit((unsigned char)*t)) t++;
-	t = skipArchivedType(t, depth + 1);
+	{
+	  uint64_t	n = 0;
+
+	  while (isdigit((unsigned char)*t))
+	    {
+	      n = n * 10 + (*t++ - '0');
+	      if (n > MAX_VALUES)
+		{
+		  return NULL;
+		}
+	    }
+	  t = skipArchivedType(t, depth + 1, count * n, total);
+	}
 	if (NULL == t || *t != ']')
 	  {
 	    return NULL;
@@ -144,7 +178,7 @@ skipArchivedType(const char *t, unsigned depth)
 			}
 		      t++;
 		    }
-		  t = skipArchivedType(t, depth + 1);
+		  t = skipArchivedType(t, depth + 1, count, total);
 		  if (NULL == t)
 		    {
 		      return NULL;
@@ -163,15 +197,23 @@ skipArchivedType(const char *t, unsigned depth)
     }
 }
 
-static BOOL
-isValidArchivedType(const char *t)
+const char *
+GSPrivateSkipArchivedType(const char *t)
 {
+  uint64_t	total = 0;
+
   /* Leading type qualifiers are skipped by NSGetSizeAndAlignment(). */
   while (*t != '\0' && strchr("rnNoORV", *t) != NULL)
     {
       t++;
     }
-  t = skipArchivedType(t, 0);
+  return skipArchivedType(t, 0, 1, &total);
+}
+
+static BOOL
+isValidArchivedType(const char *t)
+{
+  t = GSPrivateSkipArchivedType(t);
   return (NULL != t && '\0' == *t) ? YES : NO;
 }
 

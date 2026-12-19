@@ -63,6 +63,16 @@ NSRange
 GSPrivateComposedCharacterRange(const unichar *chars, NSUInteger length,
   NSUInteger anIndex, NSRange scanned) GS_ATTRIB_PRIVATE;
 
+/* Strict check of a type encoding from outside the process (an archive or
+ * a remote process).  The runtime's type parsing functions
+ * (objc_sizeof_type() etc) assume well formed input: they abort() on an
+ * unknown type and read past the end of a malformed structure.  Returns a
+ * pointer just past the type, or NULL if the encoding is not one we can
+ * safely hand to the runtime.
+ */
+const char *
+GSPrivateSkipArchivedType(const char *type) GS_ATTRIB_PRIVATE;
+
 #import "GNUstepBase/GSObjCRuntime.h"
 
 #import "Foundation/NSArray.h"

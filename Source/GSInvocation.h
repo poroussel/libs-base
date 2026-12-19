@@ -72,6 +72,10 @@ typedef struct	{
  * a peer or an archive cannot fill the cache.
  */
 + (NSMethodSignature*) _uncachedSignatureWithObjCTypes: (const char*)t;
+/* The same, for types from an archive or another process: nil if they are
+ * malformed, or of a size not known here.
+ */
++ (NSMethodSignature*) _signatureWithArchivedObjCTypes: (const char*)t;
 - (const char*) methodType;
 - (NSArgumentInfo*) methodInfo;
 @end

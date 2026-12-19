@@ -539,6 +539,10 @@ cifframe_type(const char *typePtr, const char **advance, NSPointerArray **extra)
 	      }
 	  }
 	typePtr++;	/* Skip end-of-union	*/
+	if (NULL == ftype)
+	  {
+	    ftype = &ffi_type_void;	/* An empty union	*/
+	  }
       }
       break;
 

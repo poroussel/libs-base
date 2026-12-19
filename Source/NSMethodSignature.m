@@ -60,6 +60,7 @@ gs_string_hash(const char *s)
 #import "GNUstepBase/GSIMap.h"
 
 #import "GSInvocation.h"
+#import "GSPrivate.h"
 #import "GSPThread.h"
 
 /* Threads share a cached signature: methodInfo publishes a complete table. */
@@ -259,6 +260,10 @@ next_arg(const char *typePtr, NSArgumentInfo *info, char *outTypes)
 	      typePtr++;
 	    }
 	  typePtr = next_arg(typePtr, &local, 0);
+	  if (typePtr == 0 || *typePtr != _C_ARY_E)
+	    {
+	      return 0;			/* error	*/
+	    }
 	  info->size = length * ROUND(local.size, local.align);
 	  info->align = local.align;
 	  typePtr++;	/* Skip end-of-array	*/
@@ -287,6 +292,10 @@ next_arg(const char *typePtr, NSArgumentInfo *info, char *outTypes)
 		  typePtr = ptr;
 		  break;
 		}
+	    }
+	  if (ptr != typePtr && ptr[-1] != '=')
+	    {
+	      typePtr = ptr;		/* Only a name: no known contents */
 	    }
 
 	  /*
@@ -323,6 +332,10 @@ next_arg(const char *typePtr, NSArgumentInfo *info, char *outTypes)
 #if	defined(_C_BFLD)
 	      if (*local.type == _C_BFLD) hasBitField = YES;
 #endif
+	    }
+	  if (acc_align == 0)
+	    {
+	      acc_align = 1;		// an empty structure
 	    }
 	  /*
 	   * Size must be a multiple of alignment
@@ -365,6 +378,10 @@ next_arg(const char *typePtr, NSArgumentInfo *info, char *outTypes)
 		  break;
 		}
 	    }
+	  if (ptr != typePtr && ptr[-1] != '=')
+	    {
+	      typePtr = ptr;		/* Only a name: no known contents */
+	    }
 	  while (*typePtr != _C_UNION_E)
 	    {
 	      typePtr = next_arg(typePtr, &local, 0);
@@ -376,7 +393,7 @@ next_arg(const char *typePtr, NSArgumentInfo *info, char *outTypes)
 	      max_align = MAX(max_align, local.align);
 	    }
 	  info->size = max_size;
-	  info->align = max_align;
+	  info->align = (max_align > 0) ? max_align : 1;	// may be empty
 	  typePtr++;	/* Skip end-of-union	*/
 	}
 	break;
@@ -922,6 +939,36 @@ signatureSlotFor(const char *types)
 
   sig = [[GSUncachedMethodSignature alloc] _initWithObjCTypes: t];
   return AUTORELEASE(sig);
+}
+
++ (NSMethodSignature*) _signatureWithArchivedObjCTypes: (const char*)t
+{
+  const char	*p = t;
+
+  if (p == 0 || *p == '\0')
+    {
+      return nil;
+    }
+  while (*p != '\0')
+    {
+      const char	*end = GSPrivateSkipArchivedType(p);
+      NSArgumentInfo	info;
+
+      if (end == 0)
+	{
+	  return nil;
+	}
+      end = skip_offset(end);
+      /* We have to know the size of the type, and agree on its end.
+       * An argument has a size.
+       */
+      if (next_arg(p, &info, 0) != end || (p != t && info.size == 0))
+	{
+	  return nil;
+	}
+      p = end;
+    }
+  return [self _uncachedSignatureWithObjCTypes: t];
 }
 
 - (NSArgumentInfo*) methodInfo
