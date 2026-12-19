@@ -66,6 +66,7 @@ GS_EXPORT NSString * const GSTelnetTextKey;
 - (void) _didConnect: (NSNotification*)notification;
 - (void) _didRead: (NSNotification*)notification;
 - (void) _didWrite: (NSNotification*)notification;
+- (NSString*) _newString: (NSData*)line;
 @end
 
 NSString * const GSTelnetNotification = @"GSTelnetNotification";
@@ -373,7 +374,7 @@ NSString * const GSTelnetTextKey = @"GSTelnetTextKey";
 	    {
 	      NSString	*lineString;
 
-	      lineString = [[NSString alloc] initWithData: line encoding: enc];
+	      lineString = [self _newString: line];
 	      DESTROY(line);
 	      if (text == nil)
 		{
@@ -396,7 +397,7 @@ NSString * const GSTelnetTextKey = @"GSTelnetTextKey";
 
 	  line = [[NSData alloc] initWithBytes: &ptr[s] length: pos - s];
 	  s = pos;
-	  lineString = [[NSString alloc] initWithData: line encoding: enc];
+	  lineString = [self _newString: line];
 	  DESTROY(line);
 	  if (text == nil)
 	    {
@@ -452,6 +453,21 @@ NSString * const GSTelnetTextKey = @"GSTelnetTextKey";
 	}
       [remote readInBackgroundAndNotify];
     }
+}
+
+/* The remote end may send text which is not valid in our encoding: any bytes
+ * are valid in Latin-1.
+ */
+- (NSString*) _newString: (NSData*)line
+{
+  NSString	*s = [[NSString alloc] initWithData: line encoding: enc];
+
+  if (s == nil)
+    {
+      s = [[NSString alloc] initWithData: line
+				encoding: NSISOLatin1StringEncoding];
+    }
+  return s;
 }
 
 - (void) _didWrite: (NSNotification*)notification

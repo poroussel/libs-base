@@ -1,5 +1,13 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/GSFTPURLHandle.m: ([GSTelnetHandle -_newString:]) New, reads
+	replies which are not UTF-8 as Latin-1.
+	* Tests/base/NSURLHandle/ftp-latin1.m: Test a reply in Latin-1.
+	* Tests/base/NSURLHandle/ftpServer.h: New, a server sending given
+	replies.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/Additions/GSMime.m: ([GSMimeParser -parseHeaders:remaining:])
 	What remains is what has not been parsed, rather than all the new
 	data, when the end of the headers is not where it was expected.
