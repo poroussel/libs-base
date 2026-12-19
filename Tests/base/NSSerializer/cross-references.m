@@ -82,7 +82,6 @@ int main()
 					     mutableContainers: YES];
       else
 	{
-	  /* A proxy, which decodes the data when asked for -self. */
 	  dict = [NSDeserializer deserializePropertyListLazilyFromData: d
 							     atCursor: &cursor
 							       length: 0

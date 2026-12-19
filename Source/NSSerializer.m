@@ -782,65 +782,6 @@ deserializeFromInfo(_NSDeserializerInfo* info)
 
 
 
-@interface	_NSDeserializerProxy : NSProxy
-{
-  _NSDeserializerInfo	info;
-  id			plist;
-}
-+ (_NSDeserializerProxy*) proxyWithData: (NSData*)d
-			       atCursor: (unsigned int*)c
-				mutable: (BOOL)m;
-@end
-
-@implementation	_NSDeserializerProxy
-+ (_NSDeserializerProxy*) proxyWithData: (NSData*)d
-			       atCursor: (unsigned int*)c
-				mutable: (BOOL)m
-{
-  _NSDeserializerProxy	*proxy;
-
-  proxy = (_NSDeserializerProxy*)NSAllocateObject(self,0,NSDefaultMallocZone());
-  if (initDeserializerInfo(&proxy->info, RETAIN(d), c, m) == YES)
-    {
-      return AUTORELEASE(proxy);
-    }
-  else
-    {
-      DESTROY(proxy);
-      return nil;
-    }
-}
-
-- (void) dealloc
-{
-  RELEASE(info.data);
-  endDeserializerInfo(&info);
-  RELEASE(plist);
-  [super dealloc];
-}
-
-- (BOOL) isEqual: (id)other
-{
-  if (other == self)
-    return YES;
-  else
-    return [[self self] isEqual: other];
-}
-
-- (id) self
-{
-  if (plist == nil && info.data != nil)
-    {
-      plist = deserializeFromInfo(&info);
-      RELEASE(info.data);
-      info.data = nil;
-    }
-  return plist;
-}
-@end
-
-
-
 @implementation NSDeserializer
 
 + (void) initialize
@@ -950,10 +891,8 @@ deserializeFromInfo(_NSDeserializerInfo* info)
  * <p>The flag is used to specify whether container objects in the
  * deserialized list should be instances of mutable or immutable classes.
  * </p>
- * <p>The length is used to determine  whether lazy deserialization is done,
- * if the data is longer than this value, a proxy is returned rather than
- * the actual property list, and the real deserialization can be done
- * later.
+ * <p>The length was to tell when to deserialize lazily.  It is ignored: the
+ * cursor can not be updated without reading the data.
  * </p>
  */
 + (id) deserializePropertyListLazilyFromData: (NSData*)data
@@ -961,38 +900,9 @@ deserializeFromInfo(_NSDeserializerInfo* info)
                                       length: (unsigned)length
                            mutableContainers: (BOOL)flag
 {
-  if (data == nil || [data isKindOfClass: [NSData class]] == NO)
-    {
-      return nil;
-    }
-  NSAssert(cursor != 0, NSInvalidArgumentException);
-  if (length > [data length] - *cursor)
-    {
-      _NSDeserializerInfo   info;
-      id    o = nil;
-
-      if (initDeserializerInfo(&info, data, cursor, flag) == YES)
-	{
-	  NS_DURING
-	    o = deserializeFromInfo(&info);
-	    endDeserializerInfo(&info);
-	  NS_HANDLER
-	    endDeserializerInfo(&info);
-	    [localException raise];
-	  NS_ENDHANDLER
-	  return AUTORELEASE(o);
-	}
-      else
-	{
-	  return nil;
-	}
-    }
-  else
-    {
-      return [_NSDeserializerProxy proxyWithData: data
-					atCursor: cursor
-					 mutable: flag];
-    }
+  return [self deserializePropertyListFromData: data
+				      atCursor: cursor
+			     mutableContainers: flag];
 }
 @end
 

@@ -1,5 +1,16 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/NSSerializer.m: ([NSDeserializer
+	+deserializePropertyListLazilyFromData:
+	atCursor:length:mutableContainers:]) Read the property list at once.
+	Remove the proxy, which answered hardly any message and kept a pointer
+	to the cursor of the caller.
+	* Headers/Foundation/NSSerialization.h: Document it.
+	* Tests/base/NSSerializer/cross-references.m: Update a comment.
+	* Tests/base/NSSerializer/lazily.m: Test reading a property list lazily.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/GSString.m: (intValue_c(), intValue_u()): New, replace
 	intBuf_c() and intBuf_u(), which looked at 20 characters only.
 	([GSString -intValue], [GSString -integerValue], [GSString

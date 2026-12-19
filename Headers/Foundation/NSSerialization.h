@@ -155,9 +155,8 @@ GS_EXPORT_CLASS
 
 /**
  *  Recover a property list (NSArray or NSDictionary plus limited contents)
- *  from a byte array.  If the data at cursor has a length greater than
- *  length, a proxy is substituted for the actual property list as long as the
- *  constituent objects of that property list are not accessed.
+ *  from a byte array, starting at cursor, which is updated.  The length is
+ *  ignored: the property list is never read lazily.
  *  <em>Deprecated in favor of
  *  [NSPropertyListSerialization
  *  +propertyListFromData:mutabilityOption:format:errorDescription:].</em>
