@@ -1,5 +1,10 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/NSURLSessionTask.m: Protect the session, current request,
+	response and delegate, which the work thread changes, with a lock.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/NSURLSessionTask.m: ([NSURLSessionTask
 	-resumeWithBodyStream:]) Do the work in the work thread.
 	* Tests/base/NSURLSession/body-stream.m: Test a delegate giving a new

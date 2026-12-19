@@ -43,6 +43,8 @@
 @class NSProgress;
 @class NSURLSession;
 
+#import "GSPThread.h"
+
 #define	GS_NSURLSessionTask_IVARS \
   NSUInteger    _taskIdentifier; \
   NSURLRequest *_originalRequest; \
@@ -101,7 +103,12 @@
   struct curl_slist	*_headerList; \
  \
   CURL			*_easyHandle; \
-  NSURLSession 		*_session;
+  NSURLSession 		*_session; \
+ \
+  /* Protects _session, _currentRequest, _response and _delegate, which the \
+   * work thread changes while others use them. \
+   */ \
+  gs_mutex_t		_lock;
 
 #import "NSURLSessionPrivate.h"
 #include <curl/curl.h>
@@ -1015,6 +1022,7 @@ write_callback(char *ptr, size_t size, size_t nmemb, void *userdata)
   if (nil != (self = [super init]))
     {
       GS_CREATE_INTERNAL(NSURLSessionTask);
+      GS_MUTEX_INIT(internal->_lock);
     }
   return self;
 }
@@ -1029,6 +1037,7 @@ write_callback(char *ptr, size_t size, size_t nmemb, void *userdata)
   if (self)
     {
       GS_CREATE_INTERNAL(NSURLSessionTask);
+      GS_MUTEX_INIT(internal->_lock);
 
       internal->_taskIdentifier = identifier;
       internal->_taskData = [[NSMutableDictionary alloc] init];
@@ -1143,7 +1152,7 @@ write_callback(char *ptr, size_t size, size_t nmemb, void *userdata)
 
 - (void) _setVerbose: (BOOL)flag
 {
-  [internal->_session _performSelectorOnWorkThread: @selector(_workSetVerbose:)
+  [[self _session] _performSelectorOnWorkThread: @selector(_workSetVerbose:)
 				  target: self
 			      withObject: [NSNumber numberWithBool: flag]];
 }
@@ -1166,15 +1175,16 @@ write_callback(char *ptr, size_t size, size_t nmemb, void *userdata)
 
 - (void) _setCurrentRequest: (NSURLRequest *)request
 {
+  GS_MUTEX_LOCK(internal->_lock);
   ASSIGNCOPY(internal->_currentRequest, request);
+  GS_MUTEX_UNLOCK(internal->_lock);
 }
 
 - (void) _setResponse: (NSURLResponse *)response
 {
-  NSURLResponse	*oldResponse = internal->_response;
-
-  internal->_response = [response retain];
-  [oldResponse release];
+  GS_MUTEX_LOCK(internal->_lock);
+  ASSIGN(internal->_response, response);
+  GS_MUTEX_UNLOCK(internal->_lock);
 }
 
 - (void) _setCountOfBytesSent: (int64_t)count
@@ -1208,9 +1218,15 @@ write_callback(char *ptr, size_t size, size_t nmemb, void *userdata)
   internal->_properties = properties;
 }
 
+/* Can be called from any thread.  Returns nil once the task has ended. */
 - (NSURLSession *) _session
 {
-  return internal->_session;
+  NSURLSession	*session;
+
+  GS_MUTEX_LOCK(internal->_lock);
+  session = RETAIN(internal->_session);
+  GS_MUTEX_UNLOCK(internal->_lock);
+  return AUTORELEASE(session);
 }
 
 - (BOOL) _shouldStopTransfer
@@ -1247,7 +1263,7 @@ write_callback(char *ptr, size_t size, size_t nmemb, void *userdata)
  * here.  A nil request refuses the redirect. */
 - (void) resumeWithRedirectRequest: (NSURLRequest *)request
 {
-  [internal->_session _performSelectorOnWorkThread:
+  [[self _session] _performSelectorOnWorkThread:
     @selector(_workResumeWithRedirectRequest:)
 				  target: self
 			      withObject: request];
@@ -1350,14 +1366,14 @@ write_callback(char *ptr, size_t size, size_t nmemb, void *userdata)
   if (NSURLSessionResponseCancel == disposition)
     {
       [self _setShouldStopTransfer: YES];
-      [internal->_session _performSelectorOnWorkThread:
+      [[self _session] _performSelectorOnWorkThread:
 	@selector(_workCancelForResponseDisposition)
 				      target: self
 				  withObject: nil];
     }
   else
     {
-      [internal->_session _performSelectorOnWorkThread:
+      [[self _session] _performSelectorOnWorkThread:
 	@selector(_workContinueForResponseDisposition)
 				      target: self
 				  withObject: nil];
@@ -1417,7 +1433,7 @@ write_callback(char *ptr, size_t size, size_t nmemb, void *userdata)
 {
   NSURLSessionTask	*task = self;
 
-  [[self delegate] URLSession: internal->_session
+  [[self delegate] URLSession: [self _session]
 			 task: self
    willPerformHTTPRedirection: response
 		   newRequest: request
@@ -1431,7 +1447,7 @@ write_callback(char *ptr, size_t size, size_t nmemb, void *userdata)
   NSURLSessionDataTask	*task = (NSURLSessionDataTask *)self;
 
   [(id<NSURLSessionDataDelegate>)[self delegate]
-		   URLSession: internal->_session
+		   URLSession: [self _session]
 		     dataTask: task
 	   didReceiveResponse: response
 	    completionHandler: ^(NSURLSessionResponseDisposition disposition) {
@@ -1443,7 +1459,7 @@ write_callback(char *ptr, size_t size, size_t nmemb, void *userdata)
 {
   NSURLSessionTask	*task = self;
 
-  [[self delegate] URLSession: internal->_session
+  [[self delegate] URLSession: [self _session]
 			 task: self
 	    needNewBodyStream: ^(NSInputStream *bodyStream) {
       [task resumeWithBodyStream: bodyStream];
@@ -1551,6 +1567,7 @@ combineFragments(NSArray *fragments)
 /* Called in _checkForCompletion */
 - (void) _transferFinishedWithCode: (CURLcode)code
 {
+  NSURLSession	*finished;
   NSError	*error;
 
   /* The delegate cancelled this task from a callback (a redirect refusal or a
@@ -1660,7 +1677,11 @@ combineFragments(NSArray *fragments)
       [internal->_session _enqueueDelegateInvocation: inv];
     }
  
-  DESTROY(internal->_session);
+  GS_MUTEX_LOCK(internal->_lock);
+  finished = internal->_session;
+  internal->_session = nil;
+  GS_MUTEX_UNLOCK(internal->_lock);
+  RELEASE(finished);
 } /* _transferFinishedWithCode */
 
 /* Called in header_callback */
@@ -1715,10 +1736,10 @@ combineFragments(NSArray *fragments)
        * Properly retain the session to keep a reference
        * to the task. This ensures correct API behaviour.
        */
-      RETAIN(internal->_session);
+      NSURLSession	*session = RETAIN([self _session]);
 
       internal->_state = NSURLSessionTaskStateRunning;
-      [internal->_session _resumeTask: self];
+      [session _resumeTask: self];
       return;
     }
   internal->_suspendCount -= 1;
@@ -1731,7 +1752,7 @@ combineFragments(NSArray *fragments)
    * URLSession:task:didCompleteWithError: is called after receiving
    * CURLMSG_DONE in -[NSURLSessionTask _checkForCompletion].
    */
-  [internal->_session _performSelectorOnWorkThread: @selector(_workCancel)
+  [[self _session] _performSelectorOnWorkThread: @selector(_workCancel)
 					    target: self
 					withObject: nil];
 }
@@ -1817,12 +1838,22 @@ combineFragments(NSArray *fragments)
 
 - (NSURLRequest *) currentRequest
 {
-  return AUTORELEASE([internal->_currentRequest copy]);
+  NSURLRequest	*request;
+
+  GS_MUTEX_LOCK(internal->_lock);
+  request = [internal->_currentRequest copy];
+  GS_MUTEX_UNLOCK(internal->_lock);
+  return AUTORELEASE(request);
 }
 
 - (NSURLResponse *) response
 {
-  return AUTORELEASE([internal->_response copy]);
+  NSURLResponse	*response;
+
+  GS_MUTEX_LOCK(internal->_lock);
+  response = [internal->_response copy];
+  GS_MUTEX_UNLOCK(internal->_lock);
+  return AUTORELEASE(response);
 }
 
 - (NSURLSessionTaskState) state
@@ -1842,14 +1873,22 @@ combineFragments(NSArray *fragments)
 
 - (id<NSURLSessionTaskDelegate>) delegate
 {
-  return internal->_delegate;
+  id<NSURLSessionTaskDelegate>	delegate;
+
+  GS_MUTEX_LOCK(internal->_lock);
+  delegate = RETAIN(internal->_delegate);
+  GS_MUTEX_UNLOCK(internal->_lock);
+  return AUTORELEASE(delegate);
 }
 
 - (void) setDelegate: (id<NSURLSessionTaskDelegate>)delegate
 {
-  id<NSURLSessionTaskDelegate> oldDelegate = internal->_delegate;
+  id<NSURLSessionTaskDelegate> oldDelegate;
 
+  GS_MUTEX_LOCK(internal->_lock);
+  oldDelegate = internal->_delegate;
   internal->_delegate = RETAIN(delegate);
+  GS_MUTEX_UNLOCK(internal->_lock);
   RELEASE(oldDelegate);
 }
 
@@ -1924,6 +1963,7 @@ combineFragments(NSArray *fragments)
       RELEASE(internal->_taskDescription);
       RELEASE(internal->_taskData);
       RELEASE(internal->_delegate);
+      GS_MUTEX_DESTROY(internal->_lock);
 
       GS_DESTROY_INTERNAL(NSURLSessionTask);
     }
