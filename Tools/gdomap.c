@@ -4014,6 +4014,13 @@ int ptype, struct sockaddr_in *addr, unsigned short *p, uptr *v)
       port = 0;
       while (ptr < (b + len))
 	{
+	  if (b + len - ptr < 2 + ptr[0])
+	    {
+	      snprintf(ebuf, sizeof(ebuf),
+		"Truncated list of registered names");
+	      gdomap_log(LOG_ERR);
+	      break;
+	    }
 	  ptr += 2 + ptr[0];
 	  port++;
 	}

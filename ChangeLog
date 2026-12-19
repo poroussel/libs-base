@@ -1,5 +1,10 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Tools/gdomap.c: (tryHost) Ignore a truncated name in a list of names.
+	* Tests/base/gdomap/names.m: Test a truncated list of names.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Tools/gdomap.c: (doservers) Print all the servers, and nothing else.
 	* Tests/base/gdomap/servers.m: Test the list that gdomap -S prints.
 
