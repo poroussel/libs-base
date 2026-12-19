@@ -541,6 +541,78 @@ main(int argc, char **argv)
     }
   }
 
+  /* Harnesses reading operations: pseudo-random bytes, always the same. */
+  {
+    NSArray	*names = [NSArray arrayWithObjects: @"fuzz_indexset",
+      @"fuzz_attrstring", @"fuzz_xmledit", nil];
+    NSArray	*a;
+    NSMutableData	*ops = [NSMutableData dataWithLength: 60];
+    uint32_t	r = 1;
+    unsigned	i, j, k;
+
+    for (i = 0; i < [names count]; i++)
+      for (j = 0; j < 5; j++)
+	{
+	  NSMutableData	*d = [NSMutableData dataWithLength: 20 << j];
+
+	  for (k = 0; k < [d length]; k++)
+	    {
+	      r = r * 1103515245 + 12345;
+	      ((uint8_t*)[d mutableBytes])[k] = r >> 16;
+	    }
+	  put([names objectAtIndex: i], [NSString stringWithFormat: @"%u", j], d);
+	}
+
+    /* Mode, characters, nul, then operations. */
+    a = [NSArray arrayWithObjects: @"Hello World", @"/usr/lib/../x.y/",
+      @"~/a//b.tar.gz", @"12.5e3 ", @"a\nb\r\nc\r", @"%41%zz%C3%A9",
+      @"{a=1;b=(x,y);}", @"\"k\"=\"v\";\n/*c*/\"a\";", @" -42 YES", nil];
+    for (j = 0; j < [a count]; j++)
+      for (i = 0; i < 2; i++)
+	{
+	  NSMutableData	*d = [NSMutableData data];
+	  uint8_t	mode = i;
+
+	  for (k = 0; k < [ops length]; k++)
+	    {
+	      r = r * 1103515245 + 12345;
+	      ((uint8_t*)[ops mutableBytes])[k] = r >> 16;
+	    }
+	  [d appendBytes: &mode length: 1];
+	  [d appendData: [[a objectAtIndex: j] dataUsingEncoding:
+	    i ? NSUTF16BigEndianStringEncoding : NSISOLatin1StringEncoding]];
+	  [d appendBytes: "\0" length: 1 + i];	// "\0" is two nuls
+	  [d appendData: ops];
+	  put(@"fuzz_string", [NSString stringWithFormat: @"%u-%u", j, i], d);
+	}
+
+    a = [NSArray arrayWithObjects: @"\x10#,##0.00;(#,##0.00)\n1,234.50",
+      @"\x03$ 0000.##E0\n-12", @"\x05'q'#%\n50%", @"\x20@@@\n\u00a41.5", nil];
+    for (j = 0; j < [a count]; j++)
+      put(@"fuzz_numfmt", [NSString stringWithFormat: @"%u", j],
+	utf8([a objectAtIndex: j]));
+
+    a = [NSArray arrayWithObjects:
+      @"\x10yyyy-MM-dd HH:mm:ss ZZZZ\n2024-02-29 13:05:09 +0100",
+      @"\x01%Y-%m-%d %H:%M\n2024-02-29 13:05",
+      @"\x08" @"EEE, d MMM yyyy 'at' hh:mm a zzz\nThu, 29 Feb 2024 at 01:05 PM GMT",
+      @"\x10x\n2024-02-29T13:05:09Z", @"\x03x\nnext tuesday dinner", nil];
+    for (j = 0; j < [a count]; j++)
+      put(@"fuzz_datefmt", [NSString stringWithFormat: @"%u", j],
+	utf8([a objectAtIndex: j]));
+
+    /* The first character modulo 8 chooses the parser. */
+    a = [NSArray arrayWithObjects: @"0v24@0:8{_NSRange=QQ}16",
+      @"0Vv@:^{a=b^{c}}[12i](u=id)b3", @"1{a=\"x\"i\"y\"[3{b=cd}]}",
+      @"2{{1, 2}, {3.5, -4}}", @"3E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+      @"4Europe/Paris", @"4GMT+0130", @"5fr_FR@calendar=gregorian",
+      @"5zh-Hant-TW", @"6a.@count", @"6a.@max.self", @"6d.b", @"7::1",
+      @"7NSString", nil];
+    for (j = 0; j < [a count]; j++)
+      put(@"fuzz_types", [NSString stringWithFormat: @"%u", j],
+	utf8([a objectAtIndex: j]));
+  }
+
   [pool drain];
   return 0;
 }
