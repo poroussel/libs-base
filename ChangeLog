@@ -1,5 +1,12 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/NSXMLNode.m: move_tree_to_doc(): Take along the namespaces
+	that the old document keeps, so that -[NSXMLDocument setRootElement:]
+	does not free those the element uses.
+	* Tests/base/NSXMLDocument/root-undeclared-prefix.m: Test it.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/NSXMLDocument.m: ([-setDTD:]) Set a copy of the DTD, before
 	the root element, or remove the DTD if the argument is nil.  It
 	always raised, and left the document with a DTD it did not own.

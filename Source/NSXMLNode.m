@@ -318,14 +318,35 @@ ensure_oldNs(xmlNodePtr node)
 }
 
 /* Move an unlinked tree to a document.  Its strings leave the dictionary
- * of the document it was in, which can then be freed.
+ * of the document it was in, and the namespaces kept by that document
+ * (those which are not declared in the tree) go with it, so that the old
+ * document can then be freed.
  */
 void
 move_tree_to_doc(xmlNodePtr node, xmlDocPtr doc)
 {
-  if (node->doc != doc)
+  xmlDocPtr	old = node->doc;
+
+  if (old == doc)
     {
-      setTreeDoc(node, doc);
+      return;
+    }
+  setTreeDoc(node, doc);
+  if (old != NULL && old->oldNs != NULL)
+    {
+      xmlNsPtr	*link = &doc->oldNs;
+      xmlNsPtr	ns;
+
+      for (ns = old->oldNs; ns != NULL; ns = ns->next)
+        {
+          gsUpdateNsDoc(ns, doc);
+        }
+      while (*link != NULL)
+        {
+          link = &(*link)->next;
+        }
+      *link = old->oldNs;
+      old->oldNs = NULL;
     }
 }
 
