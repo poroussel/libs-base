@@ -5,10 +5,6 @@
  *
  * Known bugs and differences, avoided unless built with
  * -DFUZZ_KNOWN_BUGS:
- * - +stringWithCharacters:length: drops a leading U+FEFF or U+FFFE (and
- *   swaps the bytes of the rest for the latter);
- * - literal, case insensitive comparison of a UTF-16 string with an 8-bit
- *   one does not match accented letters;
  * - the generic code of NSString uses other case tables, and another order
  *   for diacritic insensitive comparisons.
  * -longLongValue and -intValue of the plain subclass still differ for
@@ -121,10 +117,6 @@ fuzz_one(NSData *data)
       if (wide) { if (i + 1 >= n) break; u[len] = (b[i] << 8) | b[i+1]; i += 2; }
       else u[len] = b[i++];
       if (u[len] == 0) break;
-#ifndef	FUZZ_KNOWN_BUGS
-      /* Swallowed at the start of a string by +stringWithCharacters:length: */
-      if (u[len] == 0xfeff || u[len] == 0xfffe) u[len] = 'b';
-#endif
       len++;
     }
   o.p = b + i; o.n = n - i;
@@ -146,8 +138,6 @@ fuzz_one(NSData *data)
 
       if (op == 12) opt &= ~8; 
 #ifndef	FUZZ_KNOWN_BUGS
-      /* Literal, case insensitive comparison of UTF-16 with Latin-1. */
-      if ((opt & 3) == 3) opt &= ~2;
       /* The generic code uses ICU, with another order or other tables. */
       if ((op == 1 && (opt & 128)) || (op >= 2 && op <= 4)) classes = 2;
 #endif

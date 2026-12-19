@@ -4,8 +4,7 @@
  * in the environment, the operations are printed.
  *
  * Not done, as misuse: inserting a node in itself or below itself, adding
- * an attribute or a namespace that is not one, detaching a document; and
- * copying declarations and DTDs, which is known to crash.
+ * an attribute or a namespace that is not one, detaching a document.
  */
 #include "fuzz_ops.h"
 #include <objc/runtime.h>
@@ -58,7 +57,7 @@ fuzz_one(NSData *data)
 	    case 5: if ([a childCount] > 0) { r = [a childAtIndex: k % [a childCount]]; set = YES; } break;
 	    case 6: r = (k & 1) ? [a parent] : (k & 2) ? [a nextNode] : [a rootDocument]; set = YES; break;
 	    case 7: if ([a isKindOfClass: [NSXMLElement class]] && [[a attributes] count]) { r = [[a attributes] objectAtIndex: k % [[a attributes] count]]; set = YES; } break;
-	    case 8: if (KIND(a) != NSXMLDTDKind && KIND(a) != NSXMLElementDeclarationKind && KIND(a) != NSXMLEntityDeclarationKind && KIND(a) != NSXMLAttributeDeclarationKind && KIND(a) != NSXMLNamespaceKind) { r = [[a copy] autorelease]; set = YES; } break;
+	    case 8: if (KIND(a) != NSXMLNamespaceKind) { r = [[a copy] autorelease]; set = YES; } break;
 	    case 9: if (KIND(a) != NSXMLDocumentKind) [a detach]; break;
 	    case 10: if (!cycle(a, b) && KIND(b) != NSXMLDocumentKind && KIND(a) != NSXMLNamespaceKind) { [b detach]; [a insertChild: b atIndex: k % ([a childCount] + 1)]; } break;
 	    case 11: if (!cycle(a, b)) [a addChild: b]; break;

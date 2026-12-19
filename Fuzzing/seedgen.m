@@ -611,6 +611,20 @@ main(int argc, char **argv)
     for (j = 0; j < [a count]; j++)
       put(@"fuzz_types", [NSString stringWithFormat: @"%u", j],
 	utf8([a objectAtIndex: j]));
+
+    /* Method types, nul, then values. */
+    a = [NSArray arrayWithObjects: @"v24@0:8i16", @"@32@0:8{_NSRange=QQ}16",
+      @"v@:{a=[4i]}", @"V@:^{x=@\"NSString\"[9c]}d",
+      @"{_NSRect={_NSPoint=dd}{_NSSize=dd}}@:(u=id)b", @"i@:{s=b0I3b3I4}",
+      nil];
+    for (j = 0; j < [a count]; j++)
+      {
+	NSMutableData	*d = [NSMutableData dataWithData:
+	  utf8([a objectAtIndex: j])];
+
+	[d appendBytes: "\0\1\2\3" length: 4];
+	put(@"fuzz_invocation", [NSString stringWithFormat: @"%u", j], d);
+      }
   }
 
   [pool drain];
