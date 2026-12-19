@@ -1476,7 +1476,9 @@ typedef struct {
 		{
 		  NSString	*auth = nil;
 
-		  if (_credential != nil)
+		  /* There is no space if the server sent no valid challenge.
+		   */
+		  if (_credential != nil && space != nil)
 		    {
 		      GSHTTPAuthentication	*authentication;
 		      NSString			*path;

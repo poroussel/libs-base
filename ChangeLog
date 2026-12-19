@@ -1,5 +1,12 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/NSURLProtocol.m: Do not try to authenticate when the server
+	sent no valid challenge.
+	* Tests/base/NSURLConnection/bad-challenge.m: Test 401 responses
+	without a valid challenge.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/NSURLProtocol.m: Keep the authentication challenge while the
 	client is using it.
 	* Tests/base/NSURLConnection/cancel-challenge.m: Test using a
