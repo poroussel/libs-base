@@ -4582,7 +4582,7 @@ doservers(const char *host)
     }
   else
     {
-      struct in_addr	*p = (struct in_addr*)(b + 4);
+      struct in_addr	*p = (struct in_addr*)b;
 
       snprintf(ebuf, sizeof(ebuf), "Known servers are -");
       gdomap_log(LOG_INFO);

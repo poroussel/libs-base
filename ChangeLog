@@ -1,5 +1,10 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Tools/gdomap.c: (doservers) Print all the servers, and nothing else.
+	* Tests/base/gdomap/servers.m: Test the list that gdomap -S prints.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Tools/gdomap.c: (handle_request) Do not send the registered names in
 	reply to a datagram.
 	* Tools/gdomap.h: Document it.
