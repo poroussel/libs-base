@@ -1135,8 +1135,9 @@ static NSURLSession * sharedSession = nil;
 {
   internal->_invalidated = YES;
 
-  /* Cancel all tasks */
-  for (NSURLSessionTask * task in internal->_tasks)
+  /* Cancel all tasks.  A cancelled task may be removed from _tasks at once.
+   */
+  for (NSURLSessionTask * task in AUTORELEASE([internal->_tasks copy]))
     {
       [task cancel];
     }

@@ -1,5 +1,12 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/NSURLSession.m: ([NSURLSession -_workInvalidateAndCancel])
+	Enumerate a copy of the tasks, as cancelling one can remove it.
+	* Tests/base/NSURLSession/invalidate-waiting.m: Test tasks which wait
+	for their delegate.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/NSURLSession.m: ([NSURLSession -dealloc]) Do not wait for the
 	work thread when called by it.  ([NSURLSession
 	-_finishTask:withCode:]) Keep the session until the callers are done.
