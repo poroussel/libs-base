@@ -1,5 +1,11 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/GSFTPURLHandle.m: ([GSFTPURLHandle -loadInBackground]) Fail
+	if the user, password or path has a newline.
+	* Tests/base/NSURLHandle/ftp-newline.m: Test URLs with newlines.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/GSFTPURLHandle.m: ([GSFTPURLHandle -loadInBackground]) Wait
 	for entire lines.  ([GSFTPURLHandle -endLoadInBackground]) Forget an
 	unfinished reply.

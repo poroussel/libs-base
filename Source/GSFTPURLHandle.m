@@ -504,6 +504,14 @@ NSString * const GSTelnetTextKey = @"GSTelnetTextKey";
  */
 @implementation GSFTPURLHandle
 
+static BOOL
+hasNewline(NSString *s)
+{
+  return s != nil
+    && ([s rangeOfString: @"\r"].length > 0
+      || [s rangeOfString: @"\n"].length > 0);
+}
+
 static NSMutableDictionary	*urlCache = nil;
 static NSLock			*urlLock = nil;
 
@@ -987,6 +995,16 @@ static NSLock			*urlLock = nil;
     }
 
   [self beginLoadInBackground];
+
+  /* A newline in a (decoded) part of the URL would let whoever made the URL
+   * send other commands to the server.
+   */
+  if (hasNewline([url user]) || hasNewline([url password])
+    || hasNewline([url path]))
+    {
+      [self backgroundLoadDidFailWithReason: @"Newline in URL"];
+      return;
+    }
   host = [url host];
   p = [url port];
   if (p != nil)
