@@ -702,6 +702,45 @@ renameDeclaration(xmlNodePtr node, const xmlChar *name)
   return YES;
 }
 
+/* xmlCopyDtd() does not give the elements their lists of attributes,
+ * without which validation does not miss the required ones: make those of
+ * a new copy.
+ */
+static void
+link_attributes(xmlDtdPtr dtd)
+{
+  xmlNodePtr	child;
+
+  for (child = dtd->children; child != NULL; child = child->next)
+    {
+      if (child->type == XML_ATTRIBUTE_DECL)
+        {
+          xmlAttributePtr	attr = (xmlAttributePtr)child;
+          xmlElementPtr		elem = xmlGetDtdElementDesc(dtd, attr->elem);
+
+          if (elem != NULL)
+            {
+              attr->nexth = elem->attributes;
+              elem->attributes = attr;
+            }
+        }
+    }
+}
+
+/* A copy of a DTD, which is in no document and has its own strings. */
+xmlDtdPtr
+copy_dtd(xmlDtdPtr dtd)
+{
+  xmlDtdPtr	copy = xmlCopyDtd(dtd);
+
+  if (copy == NULL)
+    {
+      return NULL;
+    }
+  link_attributes(copy);
+  return copy;
+}
+
 /* Give a private document a DTD, to hold a declaration (and free it).  The
  * DTD is not among the children of the document, which is how it can be
  * told from one that there is an object for.
@@ -1774,11 +1813,9 @@ clearPrivatePointers(xmlNodePtr aNode)
       clearPrivatePointers((xmlNodePtr)(aNode->properties));
       clearPrivatePointers((xmlNodePtr)(aNode->nsDef));
     }
-  if (aNode->type == XML_ELEMENT_DECL)
-    {
-      xmlElementPtr elem = (xmlElementPtr)aNode;
-      clearPrivatePointers((xmlNodePtr)(elem->attributes));
-    }
+  /* The attributes of an element declaration are children of the DTD too:
+   * following them from here as well could go round in circles.
+   */
   if (aNode->type == XML_DOCUMENT_NODE)
     {
       xmlDocPtr doc = (xmlDocPtr)aNode;
@@ -2237,6 +2274,11 @@ execute_xpath(xmlNodePtr node, NSString *xpath_exp, NSDictionary *constants,
       // xmlCopyNode() does not copy declarations
       newNode = copyDeclaration(internal->node.node);
     }
+  else if (internal->node.node->type == XML_DTD_NODE)
+    {
+      // Nor does it copy a DTD
+      newNode = (xmlNodePtr)copy_dtd(internal->node.dtd);
+    }
   else
     {
       newNode = xmlCopyNode([self _node], 1); // make a deep copy
@@ -2251,6 +2293,12 @@ execute_xpath(xmlNodePtr node, NSString *xpath_exp, NSDictionary *constants,
   c = [c _initWithNode: newNode kind: internal->kind];
   if (isDeclaration(newNode))
     {
+      GSIVar(c, detached) = newNode->doc;
+    }
+  else if (newNode->type == XML_DTD_NODE && ensure_oldNs(newNode))
+    {
+      /* Like a detached DTD: -detach needs the declarations in it to have
+       * a document. */
       GSIVar(c, detached) = newNode->doc;
     }
   if (newNode->type == XML_ELEMENT_NODE || newNode->type == XML_ATTRIBUTE_NODE

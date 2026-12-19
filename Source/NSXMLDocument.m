@@ -260,34 +260,15 @@ GS_PRIVATE_INTERNAL(NSXMLDocument)
     }
   if (documentTypeDeclaration != nil)
     {
-      xmlNodePtr	child;
-
       /* Use a copy: the DTD may belong to another document, or have its
        * strings in the dictionary of one, while those of the copy are its
        * own.
        */
-      dtd = xmlCopyDtd((xmlDtdPtr)[documentTypeDeclaration _node]);
+      dtd = copy_dtd((xmlDtdPtr)[documentTypeDeclaration _node]);
       if (dtd == NULL)
         {
           [NSException raise: NSInvalidArgumentException
                       format: @"unable to copy the DTD"];
-        }
-      /* xmlCopyDtd() does not give the elements their lists of attributes,
-       * without which validation does not miss the required ones.
-       */
-      for (child = dtd->children; child != NULL; child = child->next)
-        {
-          if (child->type == XML_ATTRIBUTE_DECL)
-            {
-              xmlAttributePtr	attr = (xmlAttributePtr)child;
-              xmlElementPtr	elem = xmlGetDtdElementDesc(dtd, attr->elem);
-
-              if (elem != NULL)
-                {
-                  attr->nexth = elem->attributes;
-                  elem->attributes = attr;
-                }
-            }
         }
     }
 

@@ -1,5 +1,14 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/NSXMLNode.m: link_attributes(), copy_dtd(): New, from
+	[NSXMLDocument -setDTD:].  ([NSXMLNode -copyWithZone:]) Use this to copy
+	a DTD, instead of returning nil.
+	* Source/NSXMLPrivate.h: Declare copy_dtd().
+	* Source/NSXMLDocument.m: ([NSXMLDocument -setDTD:]) Use it.
+	* Tests/base/NSXMLDTD/copy.m: Test copying a DTD.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/NSXMLNode.m: Keep the tables of a DTD up to date when its
 	declarations are renamed, inserted, detached or copied, and raise an
 	exception for a second one of the same name.  Move the strings of
