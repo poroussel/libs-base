@@ -154,6 +154,10 @@ fuzz_messageport_MAXLEN = 20000
 # This one sets options of the libcurl handles.
 fuzz_urlsession_TOOL_LIBS = -lcurl
 
+# This one includes the source of the tool, which needs the config.h
+# written by ../configure.
+fuzz_gdomap_INCLUDE_DIRS = -I$(TOP_DIR)/Headers/GNUstepBase -I$(TOP_DIR)/Tools
+
 include $(GNUSTEP_MAKEFILES)/tool.make
 
 FUZZ_ENV = FUZZ_BIN="$(abspath $(GNUSTEP_OBJ_DIR))" FUZZ_ARGS="$(fuzzargs)" \

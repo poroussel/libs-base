@@ -34,6 +34,10 @@ commonly handle untrusted data:
                    libcurl (whose development files are needed)
   fuzz_urlhandle   NSURLHandle for http: and ftp: URLs, also by a proxy: what
                    the server sends, on local sockets in the run loop
+  fuzz_gdomap      the gdomap name server (Tools/gdomap.c, included): requests
+                   from TCP connections and datagrams, its configuration files,
+                   and what a server replies to it when used as a client; the
+                   system calls are simulated, no socket is opened
   fuzz_cookie      NSHTTPCookie Set-Cookie/Set-Cookie2 parsing
   fuzz_url         NSURL (absolute and relative) and NSURLComponents
   fuzz_uritemplate GSURITemplate (RFC 6570) parsing and expansion

@@ -119,6 +119,37 @@ putPortSeeds(NSString *name, NSData *coded)
     }
 }
 
+/* The name server: see the harness for the first byte and operations. */
+static void
+putGdomapSeeds(void)
+{
+  /* Two connections from this host, a name registered by the first and
+   * looked up by the second, then both connections written to. */
+  static const unsigned char	tcp[] = { 0,
+    0, 0, 1, 0, 0, 1, 7, 1, 0, 0x14, 9, 1, 0x14, 7, 7, 7 };
+  /* A probe from another server, its reply sent, then time passing. */
+  static const unsigned char	udp[] = { 0,
+    4, 0x24, 0, 1, 1, 2, 9, 1, 7, 7, 0x4e, 0xfe };
+  /* A file of interfaces, and one of hosts to probe. */
+  static const char		conf[] = "\x02"
+    "10.0.0.1 255.255.255.0 10.0.0.255\n# comment\n\0"
+    "10.0.0.2\n192.168.1.9\n\0\xff\0\0\0\0\7";
+  /* A list of names, and one of servers, received by a client. */
+  static const unsigned char	names[] = { 1, 6, 255,
+    0, 0, 0, 7, 5, 0x11, 'a', 'l', 'p', 'h', 'a' };
+  static const unsigned char	servers[] = { 1, 1, 255,
+    0, 0, 0, 2, 10, 0, 0, 1, 10, 0, 0, 2 };
+
+  put(@"fuzz_gdomap", @"tcp", [NSData dataWithBytes: tcp length: sizeof(tcp)]);
+  put(@"fuzz_gdomap", @"udp", [NSData dataWithBytes: udp length: sizeof(udp)]);
+  put(@"fuzz_gdomap", @"conf",
+    [NSData dataWithBytes: conf length: sizeof(conf) - 1]);
+  put(@"fuzz_gdomap", @"names",
+    [NSData dataWithBytes: names length: sizeof(names)]);
+  put(@"fuzz_gdomap", @"servers",
+    [NSData dataWithBytes: servers length: sizeof(servers)]);
+}
+
 int
 main(int argc, char **argv)
 {
@@ -127,6 +158,7 @@ main(int argc, char **argv)
   NSUInteger		i;
 
   outDir = [NSString stringWithUTF8String: argc > 1 ? argv[1] : "corpus"];
+  putGdomapSeeds();
   objs = [NSArray arrayWithObjects:
     @"hello",
     [NSString stringWithFormat: @"%C%C caf%C", 0x20ac, 0xd83d, 0xe9],
