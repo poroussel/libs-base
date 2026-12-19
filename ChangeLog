@@ -1,5 +1,12 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/GSString.m: Do not handle characters as encoded data: keep
+	a byte order mark (or U+FFFE) at the start of those that a string is
+	made from, or that a mutable copy is made of.
+	* Tests/base/NSString/characters-bom.m: Test it.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/NSValue.m: GSPrivateSkipArchivedType(): New, from the check
 	of archived types in this file.  Limit the size of types.
 	* Source/GSPrivate.h: Declare it.
