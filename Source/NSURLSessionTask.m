@@ -1225,6 +1225,10 @@ write_callback(char *ptr, size_t size, size_t nmemb, void *userdata)
 
 - (void) _workResumeWithRedirectRequest: (NSURLRequest *)userRequest
 {
+  if ([self _redirectInProgress] == NO)
+    {
+      return;	// Answered already, or the task was cancelled meanwhile
+    }
   if (nil == userRequest)
     {
       /* The delegate refused the redirect.  Remove the intercepted transfer
@@ -1256,6 +1260,11 @@ write_callback(char *ptr, size_t size, size_t nmemb, void *userdata)
       [self _setCountOfBytesExpectedToSend: 0];
 
       [self _setCurrentRequest: userRequest];
+
+      /* The old transfer is gone, so the next completion is that of the new
+       * one, which may fail before there is a response.
+       */
+      [self _setRedirectInProgress: NO];
 
       /* Update URL in easy handle */
       curl_easy_setopt(internal->_easyHandle, CURLOPT_URL,
@@ -1658,6 +1667,16 @@ combineFragments(NSArray *fragments)
 
   gs_atomic_store(&internal->_shouldStopTransfer, YES);
   internal->_state = NSURLSessionTaskStateCanceling;
+
+  /* If the delegate has not answered about a redirect, there is no transfer to
+   * abort: end the task now, and ignore the answer.
+   */
+  if ([self _redirectInProgress])
+    {
+      [self _setRedirectInProgress: NO];
+      [internal->_session _cancelTaskFromDelegate: self];
+      return;
+    }
 
   /* If the task was awaiting a didReceiveResponse disposition its completion
    * was being held back; resolve that state so the cancellation is delivered

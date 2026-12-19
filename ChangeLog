@@ -1,5 +1,13 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/NSURLSessionTask.m: End the task if the request made after a
+	redirect fails before a response, and if the task is cancelled before
+	the delegate has answered about a redirect.
+	* Tests/base/NSURLSession/redirect-failure.m: Test a failure and a
+	cancel during a redirect.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/NSURLSessionTask.m: Give a 3xx response without a valid
 	Location to the delegate, instead of failing.
 	* Tests/base/NSURLSession/redirect-no-location.m: Test 3xx responses
