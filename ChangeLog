@@ -1,5 +1,14 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/NSURLSession.m: ([NSURLSession -dealloc]) Tell the tasks,
+	which may outlive the session.
+	* Source/NSURLSessionTask.m: ([NSURLSessionTask -_forgetSession]) New.
+	* Source/NSURLSessionTaskPrivate.h: Declare it.
+	* Tests/base/NSURLSession/task-without-session.m: Test using a task
+	after its session.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/NSURLSessionTask.m: Protect the session, current request,
 	response and delegate, which the work thread changes, with a lock.
 

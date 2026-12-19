@@ -1229,6 +1229,14 @@ write_callback(char *ptr, size_t size, size_t nmemb, void *userdata)
   return AUTORELEASE(session);
 }
 
+/* The session is being deallocated: this task was never started. */
+- (void) _forgetSession
+{
+  GS_MUTEX_LOCK(internal->_lock);
+  internal->_session = nil;
+  GS_MUTEX_UNLOCK(internal->_lock);
+}
+
 - (BOOL) _shouldStopTransfer
 {
   return gs_atomic_load(&internal->_shouldStopTransfer);

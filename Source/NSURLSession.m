@@ -1418,6 +1418,7 @@ static NSURLSession * sharedSession = nil;
       RELEASE(internal->_delegateQueue);
       RELEASE(internal->_delegate);
       RELEASE(internal->_configuration);
+      [internal->_tasks makeObjectsPerformSelector: @selector(_forgetSession)];
       RELEASE(internal->_tasks);
       RELEASE(internal->_certificateBlob);
       RELEASE(internal->_certificatePath);

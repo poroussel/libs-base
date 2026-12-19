@@ -91,6 +91,7 @@
 -(NSMutableDictionary *)_taskData;
 
 -(NSURLSession *)_session;
+-(void)_forgetSession;
 
 /* Task specific properties.
  *
