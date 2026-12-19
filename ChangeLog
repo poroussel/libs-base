@@ -1,5 +1,11 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/NSURLSessionTask.m: Accept headers ending with a bare newline.
+	* Tests/base/NSURLSession/bare-newlines.m: Test headers ending with a
+	bare newline.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/NSURLSessionTask.m: Ignore interim (1xx) responses.
 	* Tests/base/NSURLSession/interim-response.m: Test a response which
 	follows an interim one.

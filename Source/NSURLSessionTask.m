@@ -528,7 +528,8 @@ header_callback(char *ptr, size_t size, size_t nitems, void *userdata)
    * If this is the initial request (not a redirect) and delegate updates are
    * enabled, notify the delegate about the initial response.
    */
-  if (nitems > 1 && (ptr[0] == '\r') && (ptr[1] == '\n'))
+  if ((nitems > 1 && (ptr[0] == '\r') && (ptr[1] == '\n'))
+    || (nitems > 0 && ptr[0] == '\n'))
     {
       NSURLSession	*session;
       id 		delegate;
