@@ -916,16 +916,12 @@ isEqualNode(xmlNodePtr nodeA, xmlNodePtr nodeB)
       xmlFree(contentA);
       xmlFree(contentB);
     }
-  if (1) 
+  else
     {
       xmlChar *contentA = NULL;
       xmlChar *contentB = NULL;
 
-      // FIXME: Handle more node types
-      if (!isEqualAttributes(nodeA, nodeB))
-	{
-	  return NO;
-	}
+      // FIXME: Handle more node types (only elements have attributes)
 
       // Get the value of any text node underneath the current element.
       contentA = xmlNodeGetContent((const xmlNodePtr)nodeA);
@@ -964,7 +960,8 @@ isEqualTree(xmlNodePtr nodeA, xmlNodePtr nodeB)
       return NO;
     }
   
-  if (nodeA->type == XML_NAMESPACE_DECL) 
+  if (nodeA->type == XML_NAMESPACE_DECL
+    || nodeA->type == XML_ENTITY_REF_NODE)	// children not its own
     {
       return YES;
     }
