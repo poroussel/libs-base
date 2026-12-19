@@ -1,5 +1,11 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Tools/gdomap.c: (load_iface) Allow for the interfaces of a previous
+	file.
+	* Tests/base/gdomap/interfaces.m: Test two files of interfaces.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Tools/gdomap.c: (nameServer) Refuse names over 255 bytes.
 	* Tests/base/gdomap/length.m: Test names up to the maximum length and
 	beyond.

@@ -1589,10 +1589,11 @@ load_iface(const char* from)
       exit(EXIT_FAILURE);
     }
   num_iface++;
-  addr = (struct in_addr*)malloc((num_iface+1)*IASIZE);
-  mask = (struct in_addr*)malloc((num_iface+1)*IASIZE);
-  bcok = (unsigned char*)malloc((num_iface+1)*sizeof(unsigned char));
-  bcst = (struct in_addr*)malloc((num_iface+1)*IASIZE);
+  num_iface += interfaces;	/* Those of a previous file.	*/
+  addr = (struct in_addr*)realloc(addr, (num_iface+1)*IASIZE);
+  mask = (struct in_addr*)realloc(mask, (num_iface+1)*IASIZE);
+  bcok = (unsigned char*)realloc(bcok, (num_iface+1)*sizeof(unsigned char));
+  bcst = (struct in_addr*)realloc(bcst, (num_iface+1)*IASIZE);
 
   addr[interfaces].s_addr = inet_addr("127.0.0.1");
   mask[interfaces].s_addr = inet_addr("255.255.255.0");
