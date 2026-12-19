@@ -4177,16 +4177,17 @@ nameServer(const char* name, const char* host, int op, int ptype, struct sockadd
     memset(&hints, '\0', sizeof(hints));
     hints.ai_family = AF_INET;
 
-    if (getaddrinfo(host, NULL, &hints, &info) != 0 && first_dot != 0)
+    if ((err = getaddrinfo(host, NULL, &hints, &info)) != 0 && first_dot != 0)
       {
         *first_dot = '.';
-        if ((err = getaddrinfo(host, NULL, &hints, &info)) != 0)
-          {
-            snprintf(ebuf, sizeof(ebuf),
-              "getaddrinfo('%s') failed: %s", host, gai_strerror(err));
-            gdomap_log(LOG_ERR);
-            return -1;
-          }
+        err = getaddrinfo(host, NULL, &hints, &info);
+      }
+    if (err != 0)
+      {
+        snprintf(ebuf, sizeof(ebuf),
+          "getaddrinfo('%s') failed: %s", host, gai_strerror(err));
+        gdomap_log(LOG_ERR);
+        return -1;
       }
     sin.sin_addr = ((struct sockaddr_in *)info->ai_addr)->sin_addr;
     freeaddrinfo(info);
@@ -4398,7 +4399,7 @@ donames(const char *host)
     memset(&hints, '\0', sizeof(hints));
     hints.ai_family = AF_INET;
 
-    if ((err = getaddrinfo(host, NULL, &hints, &info) != 0) && first_dot != 0)
+    if ((err = getaddrinfo(host, NULL, &hints, &info)) != 0 && first_dot != 0)
       {
         *first_dot = '.';
         err = getaddrinfo(host, NULL, &hints, &info);
@@ -4531,7 +4532,7 @@ doservers(const char *host)
     memset(&hints, '\0', sizeof(hints));
     hints.ai_family = AF_INET;
 
-    if ((err = getaddrinfo(host, NULL, &hints, &info) != 0) && first_dot != 0)
+    if ((err = getaddrinfo(host, NULL, &hints, &info)) != 0 && first_dot != 0)
       {
         *first_dot = '.';
         err = getaddrinfo(host, NULL, &hints, &info);

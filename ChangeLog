@@ -1,5 +1,11 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Tools/gdomap.c: (nameServer, donames, doservers) Report an unknown
+	host instead of crashing, with the right reason.
+	* Tests/base/gdomap/host.m: Test an unknown host.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Tools/gdomap.c: (tryHost) Ignore a truncated name in a list of names.
 	* Tests/base/gdomap/names.m: Test a truncated list of names.
 
