@@ -55,15 +55,32 @@ int main()
     "a long mantissa with an exponent keeps its magnitude")
   PASS(scan(@"1.5e3", &d) && d == 1500.0, "ordinary numbers still scan")
 
-  PASS(scan(@"1e600", &d) == NO, "an exponent above 511 is rejected")
-  PASS(scan(@"1e4294967296", &d) == NO,
-    "an exponent of 2^32 is rejected, not wrapped to zero")
-  PASS(scan(@"1e-4294967297", &d) == NO,
-    "an exponent of -(2^32+1) is rejected, not wrapped to -1")
-  PASS(scan(@"1e2147483648", &d) == NO,
-    "an exponent of 2^31 is rejected")
-  PASS(scan(@"5e-99999999999999999999999999", &d) == NO,
-    "a very long exponent is rejected")
+  PASS(scan(@"1e600", &d) && d == HUGE_VAL, "an overflow gives HUGE_VAL")
+  PASS(scan(@"-1e600", &d) && d == -HUGE_VAL, "or -HUGE_VAL")
+  PASS(scan(@"1e400", &d) && d == HUGE_VAL, "with any exponent")
+  PASS(scan(@"1e4294967296", &d) && d == HUGE_VAL,
+    "an exponent of 2^32 is not wrapped to zero")
+  PASS(scan(@"1e2147483648", &d) && d == HUGE_VAL,
+    "nor one of 2^31 to a negative one")
+  PASS(scan(@"1e-600", &d) && d == 0.0, "an underflow gives zero")
+  PASS(scan(@"1e-4294967297", &d) && d == 0.0,
+    "an exponent of -(2^32+1) is not wrapped to -1")
+  PASS(scan(@"5e-99999999999999999999999999", &d) && d == 0.0,
+    "an exponent can be very long")
+  PASS(scan(@"0e600", &d) && d == 0.0 && scan(@"0e400", &d) && d == 0.0,
+    "zero with a large exponent is zero")
+  PASS(scan(@"1e-310", &d) && d > 0.0 && fabs(d * 1e10 - 1e-300) < 1e-312,
+    "a denormal number is not an underflow")
+  PASS(scan(@"1.7976931348623157e308", &d) && d > 1.79e308 && d < HUGE_VAL,
+    "the largest double is no overflow")
+  PASS([@"1e999" doubleValue] == HUGE_VAL && [@"-1e999" floatValue] < -1e38,
+    "strings give the same values")
+  {
+    NSScanner	*sc = [NSScanner scannerWithString: @"1e999x"];
+
+    PASS([sc scanDouble: NULL] && [sc scanLocation] == 5,
+      "the number is scanned past")
+  }
 
   END_SET("NSScanner -scanDouble: range")
 

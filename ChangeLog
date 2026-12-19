@@ -1,5 +1,14 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/NSScanner.m: ([NSScanner -scanDouble:]) Give HUGE_VAL or zero
+	for numbers out of the range of a double, as documented, instead of
+	failing.  Handle zero with an exponent, and denormal numbers.
+	* Source/NSString.m: Document it for -doubleValue and -floatValue.
+	* Tests/base/NSScanner/scanDouble-range.m: Test numbers out of range,
+	zero and denormal numbers.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/NSObjCRuntime.m: nameFromString(): New, gives names to the
 	runtime in UTF-8, without using the stack for long ones.
 	(NSProtocolFromString(), NSSelectorFromString(), NSClassFromString()):

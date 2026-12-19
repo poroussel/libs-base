@@ -4827,7 +4827,8 @@ enum GSStringOption {
 /**
  * Returns the string's content as a double.  Skips leading whitespace.<br />
  * Conversion is not localised (i.e. uses '.' as the decimal separator).<br />
- * Returns 0.0 on underflow or if the string does not contain a number.
+ * Returns HUGE_VAL or -HUGE_VAL on overflow, and 0.0 on underflow or if the
+ * string does not contain a number.
  */
 - (double) doubleValue
 {
@@ -4839,7 +4840,8 @@ enum GSStringOption {
 /**
  * Returns the string's content as a float.  Skips leading whitespace.<br />
  * Conversion is not localised (i.e. uses '.' as the decimal separator).<br />
- * Returns 0.0 on underflow or if the string does not contain a number.
+ * Returns HUGE_VAL or -HUGE_VAL on overflow, and 0.0 on underflow or if the
+ * string does not contain a number.
  */
 - (float) floatValue
 {

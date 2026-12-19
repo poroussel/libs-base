@@ -1144,15 +1144,27 @@ typedef GSString	*ivars;
     {
       negativeExponent = NO;
     }
-  if (exponent > 511)
+  if (0.0 == result)
     {
-      _scanLocation = saveScanLocation;
-      return NO;        // Maximum exponent exceeded
+      exponent = 0;	// Zero, whatever the exponent
+    }
+  else if (exponent > 511)
+    {
+      /* Out of range for any mantissa: these factors are enough to give
+       * infinity (which is HUGE_VAL) or zero.
+       */
+      exponent = 511;
     }
 
   /* Convert the exponent to a double then apply it to the value from
-   * the mantissa.
+   * the mantissa.  The power of ten for a denormal number may be too
+   * large for a double, so it is applied in two steps.
    */
+  if (YES == negativeExponent && exponent > 256)
+    {
+      result /= 1.0e256;
+      exponent -= 256;
+    }
   e = 1.0;
   for (d = powersOf10; exponent != 0; exponent >>= 1, d += 1)
     {
