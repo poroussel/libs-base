@@ -246,6 +246,46 @@ setTreeDoc(xmlNodePtr node, xmlDocPtr doc)
         }
     }
   
+  if (node->type == XML_DTD_NODE)
+    {
+      xmlDtdPtr	dtd = (xmlDtdPtr)node;
+
+      dtd->name = adoptString(dtd->name, oldDoc, doc, adoptStr);
+      dtd->ExternalID = adoptString(dtd->ExternalID, oldDoc, doc, adoptStr);
+      dtd->SystemID = adoptString(dtd->SystemID, oldDoc, doc, adoptStr);
+    }
+  else if (node->type == XML_ENTITY_DECL)
+    {
+      xmlEntityPtr	ent = (xmlEntityPtr)node;
+
+      ent->name = adoptString(ent->name, oldDoc, doc, adoptStr);
+      ent->orig = (xmlChar *)adoptString(ent->orig, oldDoc, doc, adoptStr);
+      ent->content
+        = (xmlChar *)adoptString(ent->content, oldDoc, doc, adoptStr);
+      ent->ExternalID = adoptString(ent->ExternalID, oldDoc, doc, adoptStr);
+      ent->SystemID = adoptString(ent->SystemID, oldDoc, doc, adoptStr);
+      ent->URI = adoptString(ent->URI, oldDoc, doc, adoptStr);
+    }
+  else if (node->type == XML_ATTRIBUTE_DECL)
+    {
+      xmlAttributePtr	attr = (xmlAttributePtr)node;
+
+      attr->name = adoptString(attr->name, oldDoc, doc, adoptStr);
+      attr->prefix = adoptString(attr->prefix, oldDoc, doc, adoptStr);
+      attr->elem = adoptString(attr->elem, oldDoc, doc, adoptStr);
+      attr->defaultValue
+        = adoptString(attr->defaultValue, oldDoc, doc, adoptStr);
+    }
+  else if (node->type == XML_ELEMENT_DECL && adoptStr != 0)
+    {
+      xmlElementPtr		elem = (xmlElementPtr)node;
+      xmlElementContentPtr	content = elem->content;
+
+      /* The names in the content model may be in the dictionary. */
+      elem->content = xmlCopyDocElementContent(doc, content);
+      xmlFreeDocElementContent(oldDoc, content);
+    }
+
   if (node->type == XML_ENTITY_REF_NODE)
     {
       node->name = adoptString(node->name, oldDoc, doc, adoptStr);
@@ -427,13 +467,9 @@ isDeclaration(xmlNodePtr node)
     || node->type == XML_ATTRIBUTE_DECL) ? YES : NO;
 }
 
-/* Remove a declaration from the tables of the DTD that holds it, and
- * unlink it.  xmlUnlinkNode() alone leaves it in the tables (except an
- * entity of the internal or external subset of its document), so that
- * freeing the DTD frees it.
- */
+/* Remove a declaration from the tables of the DTD that holds it. */
 static void
-removeDeclaration(xmlNodePtr node)
+undeclare(xmlNodePtr node)
 {
   xmlDtdPtr	dtd = (xmlDtdPtr)node->parent;
 
@@ -467,7 +503,7 @@ removeDeclaration(xmlNodePtr node)
       else if (node->type == XML_ATTRIBUTE_DECL)
         {
           xmlAttributePtr	attr = (xmlAttributePtr)node;
-          xmlNodePtr		child;
+          xmlElementPtr		elem;
 
           if (dtd->attributes != NULL
             && xmlHashLookup3(dtd->attributes, attr->name, attr->prefix,
@@ -476,36 +512,44 @@ removeDeclaration(xmlNodePtr node)
               xmlHashRemoveEntry3(dtd->attributes, attr->name, attr->prefix,
                 attr->elem, NULL);
             }
-          // Remove it from the list of attributes of its element.
-          for (child = dtd->children; child != NULL; child = child->next)
+          /* Remove it from the list of attributes of its element, which
+           * need not be declared: the tables then hold a placeholder.
+           */
+          elem = xmlGetDtdElementDesc(dtd, attr->elem);
+          if (elem != NULL)
             {
-              if (child->type == XML_ELEMENT_DECL)
-                {
-                  xmlAttributePtr	*link;
+              xmlAttributePtr	*link = &elem->attributes;
 
-                  link = &((xmlElementPtr)child)->attributes;
-                  while (*link != NULL && *link != attr)
-                    {
-                      link = &(*link)->nexth;
-                    }
-                  if (*link == attr)
-                    {
-                      *link = attr->nexth;
-                    }
+              while (*link != NULL && *link != attr)
+                {
+                  link = &(*link)->nexth;
+                }
+              if (*link == attr)
+                {
+                  *link = attr->nexth;
                 }
             }
           attr->nexth = NULL;
         }
     }
+}
+
+/* Remove a declaration from the DTD that holds it.  xmlUnlinkNode() alone
+ * leaves it in the tables (except an entity of the internal or external
+ * subset of its document), so that freeing the DTD frees it.
+ */
+static void
+removeDeclaration(xmlNodePtr node)
+{
+  undeclare(node);
   xmlUnlinkNode(node);
 }
 
-/* Add an unlinked declaration to a DTD, in its tables and as its last
- * child.  Returns NO if the tables already hold a declaration of the
- * same name (the declaration is then not added).
+/* Add a declaration to the tables of a DTD.  Returns NO if they already
+ * hold one of the same name (the declaration is then not added).
  */
 static BOOL
-addDeclaration(xmlDtdPtr dtd, xmlNodePtr node)
+declare(xmlDtdPtr dtd, xmlNodePtr node)
 {
   xmlDictPtr	dict = (dtd->doc == NULL) ? NULL : dtd->doc->dict;
   int		result = -1;
@@ -533,13 +577,41 @@ addDeclaration(xmlDtdPtr dtd, xmlNodePtr node)
   else if (node->type == XML_ELEMENT_DECL)
     {
       xmlElementPtr	elem = (xmlElementPtr)node;
+      xmlElementPtr	other;
 
       if (dtd->elements == NULL)
         {
           dtd->elements = xmlHashCreateDict(0, dict);
         }
+      other = xmlHashLookup2(dtd->elements, elem->name, elem->prefix);
+      if (other != NULL && other->parent == NULL
+        && other->etype == XML_ELEMENT_TYPE_UNDEFINED)
+        {
+          /* Only a placeholder with the attributes of this element. */
+          xmlHashRemoveEntry2(dtd->elements, elem->name, elem->prefix, NULL);
+          xmlFree((xmlChar *)other->name);
+          xmlFree((xmlChar *)other->prefix);
+          xmlFree(other);
+        }
       result = xmlHashAddEntry2(dtd->elements, elem->name, elem->prefix,
         elem);
+      if (result == 0)
+        {
+          xmlNodePtr	child;
+
+          elem->attributes = NULL;
+          for (child = dtd->children; child != NULL; child = child->next)
+            {
+              xmlAttributePtr	attr = (xmlAttributePtr)child;
+
+              if (child->type == XML_ATTRIBUTE_DECL
+                && xmlGetDtdElementDesc(dtd, attr->elem) == elem)
+                {
+                  attr->nexth = elem->attributes;
+                  elem->attributes = attr;
+                }
+            }
+        }
     }
   else if (node->type == XML_ATTRIBUTE_DECL)
     {
@@ -551,14 +623,161 @@ addDeclaration(xmlDtdPtr dtd, xmlNodePtr node)
         }
       result = xmlHashAddEntry3(dtd->attributes, attr->name, attr->prefix,
         attr->elem, attr);
+      if (result == 0)
+        {
+          xmlElementPtr	elem = xmlGetDtdElementDesc(dtd, attr->elem);
+
+          if (elem != NULL)
+            {
+              attr->nexth = elem->attributes;
+              elem->attributes = attr;
+            }
+        }
     }
-  if (result != 0)
+  return (result == 0) ? YES : NO;
+}
+
+/* Add an unlinked declaration to a DTD, in its tables and in its children
+ * before 'next' (at their end if that is NULL).  Returns NO if the tables
+ * already hold a declaration of the same name.
+ */
+static BOOL
+addDeclaration(xmlDtdPtr dtd, xmlNodePtr node, xmlNodePtr next)
+{
+  if (declare(dtd, node) == NO)
     {
       return NO;
     }
-  xmlAddChild((xmlNodePtr)dtd, node);
+  if (next == NULL)
+    {
+      xmlAddChild((xmlNodePtr)dtd, node);
+    }
+  else
+    {
+      xmlAddPrevSibling(next, node);
+    }
   return YES;
 }
+
+/* Make the references in the document refer to the entities its DTD
+ * declares now, if that is the DTD which changed.
+ */
+static void
+declarationsChanged(xmlNodePtr dtd)
+{
+  if (dtd != NULL && dtd->doc != NULL
+    && dtd == (xmlNodePtr)dtd->doc->intSubset)
+    {
+      update_entity_refs(dtd->doc->children);
+    }
+}
+
+/* Change the name of a declaration, under which the tables of the DTD hold
+ * it.  Returns NO, changing nothing, if there is one of that name.
+ */
+static BOOL
+renameDeclaration(xmlNodePtr node, const xmlChar *name)
+{
+  xmlDtdPtr	dtd = (xmlDtdPtr)node->parent;
+  xmlDictPtr	dict = (node->doc == NULL) ? NULL : node->doc->dict;
+  const xmlChar	*old = node->name;
+
+  if (dtd != NULL)
+    {
+      undeclare(node);
+    }
+  node->name = xmlStrdup(name);
+  if (dtd != NULL && declare(dtd, node) == NO)
+    {
+      xmlFree((xmlChar*)node->name);
+      node->name = old;
+      declare(dtd, node);
+      return NO;
+    }
+  if (old != NULL && (dict == NULL || !xmlDictOwns(dict, old)))
+    {
+      xmlFree((xmlChar*)old);
+    }
+  declarationsChanged((xmlNodePtr)dtd);
+  return YES;
+}
+
+/* Give a private document a DTD, to hold a declaration (and free it).  The
+ * DTD is not among the children of the document, which is how it can be
+ * told from one that there is an object for.
+ */
+static xmlDtdPtr
+privateDtd(xmlDocPtr doc)
+{
+  xmlDtdPtr	dtd = xmlCreateIntSubset(doc, (xmlChar *)"", NULL, NULL);
+
+  doc->children = doc->last = NULL;
+  dtd->parent = NULL;
+  return dtd;
+}
+
+/* A copy of a declaration, in a DTD of its own in a private document, which
+ * is what frees it.  NULL if that fails.
+ */
+static xmlNodePtr
+copyDeclaration(xmlNodePtr node)
+{
+  xmlDocPtr	doc = xmlNewDoc((xmlChar *)"1.0");
+  xmlDtdPtr	dtd = privateDtd(doc);
+  xmlNodePtr	copy = NULL;
+
+  if (node->type == XML_ENTITY_DECL)
+    {
+      xmlEntityPtr	ent = (xmlEntityPtr)node;
+
+      copy = (xmlNodePtr)xmlAddDocEntity(doc, ent->name, ent->etype,
+        ent->ExternalID, ent->SystemID, ent->content);
+      if (copy != NULL && ent->orig != NULL)
+        {
+          ((xmlEntityPtr)copy)->orig = xmlStrdup(ent->orig);
+        }
+    }
+  else if (node->type == XML_ELEMENT_DECL)
+    {
+      xmlElementPtr	elem = (xmlElementPtr)node;
+      xmlElementPtr	e = (xmlElementPtr)xmlMalloc(sizeof(xmlElement));
+
+      memset(e, 0, sizeof(xmlElement));
+      e->type = XML_ELEMENT_DECL;
+      e->doc = doc;
+      e->name = xmlStrdup(elem->name);
+      e->prefix = xmlStrdup(elem->prefix);
+      e->etype = elem->etype;
+      e->content = xmlCopyDocElementContent(doc, elem->content);
+      copy = (xmlNodePtr)e;
+      addDeclaration(dtd, copy, NULL);
+    }
+  else if (node->type == XML_ATTRIBUTE_DECL)
+    {
+      xmlAttributePtr	attr = (xmlAttributePtr)node;
+      xmlAttributePtr	a;
+
+      a = (xmlAttributePtr)xmlMalloc(sizeof(xmlAttribute));
+      memset(a, 0, sizeof(xmlAttribute));
+      a->type = XML_ATTRIBUTE_DECL;
+      a->doc = doc;
+      a->name = xmlStrdup(attr->name);
+      a->prefix = xmlStrdup(attr->prefix);
+      a->elem = xmlStrdup(attr->elem);
+      a->atype = attr->atype;
+      a->def = attr->def;
+      a->defaultValue = xmlStrdup(attr->defaultValue);
+      a->tree = xmlCopyEnumeration(attr->tree);
+      copy = (xmlNodePtr)a;
+      addDeclaration(dtd, copy, NULL);
+    }
+  if (copy == NULL)
+    {
+      xmlFreeDoc(doc);
+    }
+  return copy;
+}
+
 
 #if LIBXML_VERSION >= 20620 && LIBXML_VERSION < 21200
 static BOOL
@@ -1194,6 +1413,59 @@ isEqualTree(xmlNodePtr nodeA, xmlNodePtr nodeB)
   return children;
 }
 
+/* Insert a declaration without a parent in the DTD this node has to be. */
+- (void) _insertDeclaration: (NSXMLNode*)child before: (xmlNodePtr)next
+{
+  xmlNodePtr	parentNode = internal->node.node;
+  xmlNodePtr	childNode = (xmlNodePtr)[child _node];
+  xmlDocPtr	tmp = GSIVar(child, detached);
+  xmlDtdPtr	dtd;
+
+  if (parentNode->type != XML_DTD_NODE
+    || (childNode->type == XML_ENTITY_DECL && ((xmlEntityPtr)childNode)->etype
+      == XML_INTERNAL_PREDEFINED_ENTITY))
+    {
+      [NSException raise: NSInvalidArgumentException
+                  format: @"declaration inserted in a node which is no DTD,"
+                          @" or predefined"];
+    }
+  [self _ensurePlaceholders];	// Its strings may need a document.
+
+  /* Out of a DTD, it is in one of its own in a private document. */
+  dtd = (xmlDtdPtr)childNode->parent;
+  if (dtd != NULL)
+    {
+      undeclare(childNode);
+    }
+  if (declare((xmlDtdPtr)parentNode, childNode) == NO)
+    {
+      if (dtd != NULL)
+        {
+          declare(dtd, childNode);
+        }
+      [NSException raise: NSInvalidArgumentException
+                  format: @"the DTD already has a declaration of '%@'",
+                          [child name]];
+    }
+  xmlUnlinkNode(childNode);
+  setTreeDoc(childNode, parentNode->doc);
+  if (next == NULL)
+    {
+      xmlAddChild(parentNode, childNode);
+    }
+  else
+    {
+      xmlAddPrevSibling(next, childNode);
+    }
+  if (tmp != NULL)
+    {
+      GSIVar(child, detached) = NULL;
+      xmlFreeDoc(tmp);
+    }
+  declarationsChanged(parentNode);
+  [self _addSubNode: child];
+}
+
 - (void) _insertChild: (NSXMLNode*)child atIndex: (NSUInteger)index
 {
   /* this private method provides the common insertion
@@ -1211,17 +1483,15 @@ isEqualTree(xmlNodePtr nodeA, xmlNodePtr nodeB)
       // FIXME
       return;
     }
+  else if (isDeclaration(childNode))
+    {
+      [self _insertDeclaration: child before: curNode];
+      return;
+    }
   else 
     {
       xmlDocPtr tmp = childNode->doc;
 
-      if (childNode->parent != NULL && isDeclaration(childNode))
-        {
-          /* A detached declaration, in a private DTD which freeing its
-           * document would free it with.
-           */
-          removeDeclaration(childNode);
-        }
       if (tmp)
         {
           // Try to resolve half defined namespaces
@@ -1959,10 +2229,30 @@ execute_xpath(xmlNodePtr node, NSString *xpath_exp, NSDictionary *constants,
 - (id) copyWithZone: (NSZone*)zone
 {
   NSXMLNode *c = [[self class] allocWithZone: zone];
-  xmlNodePtr newNode = xmlCopyNode([self _node], 1); // make a deep copy
+  xmlNodePtr newNode;
+
+  if (internal->node.node->type != XML_NAMESPACE_DECL
+    && isDeclaration(internal->node.node))
+    {
+      // xmlCopyNode() does not copy declarations
+      newNode = copyDeclaration(internal->node.node);
+    }
+  else
+    {
+      newNode = xmlCopyNode([self _node], 1); // make a deep copy
+    }
+  if (newNode == NULL)
+    {
+      [c release];
+      return nil;
+    }
   clearPrivatePointers(newNode);
 
   c = [c _initWithNode: newNode kind: internal->kind];
+  if (isDeclaration(newNode))
+    {
+      GSIVar(c, detached) = newNode->doc;
+    }
   if (newNode->type == XML_ELEMENT_NODE || newNode->type == XML_ATTRIBUTE_NODE
     || newNode->type == XML_TEXT_NODE || newNode->type == XML_CDATA_SECTION_NODE
     || newNode->type == XML_COMMENT_NODE || newNode->type == XML_PI_NODE)
@@ -2095,6 +2385,16 @@ execute_xpath(xmlNodePtr node, NSString *xpath_exp, NSDictionary *constants,
                     {
                       // Don't free internal entity nodes
                     }
+                  else if (isDeclaration(theNode))
+                    {
+                      /* One from -initWithKind:, in no DTD.  Only freeing
+                       * one frees a declaration.
+                       */
+                      xmlDocPtr	tmp = xmlNewDoc((xmlChar *)"1.0");
+
+                      addDeclaration(privateDtd(tmp), theNode, NULL);
+                      xmlFreeDoc(tmp);
+                    }
                   else
                     {
                       xmlDocPtr tmp = theNode->doc;
@@ -2153,6 +2453,7 @@ execute_xpath(xmlNodePtr node, NSString *xpath_exp, NSDictionary *constants,
 		&& isDeclaration(theNode))
 		{
 		  xmlDocPtr	doc = theNode->doc;
+		  xmlNodePtr	old = theNode->parent;
 		  xmlDtdPtr	dtd;
 
 		  /* A declaration can only be freed by freeing the DTD
@@ -2166,15 +2467,15 @@ execute_xpath(xmlNodePtr node, NSString *xpath_exp, NSDictionary *constants,
 		      internal->detached->dict = doc->dict;
 		      xmlDictReference(doc->dict);
 		    }
-		  dtd = xmlCreateIntSubset(internal->detached,
-		    theNode->parent->name, NULL, NULL);
+		  dtd = privateDtd(internal->detached);
 		  removeDeclaration(theNode);
 		  setTreeDoc(theNode, internal->detached);
-		  if (dtd == NULL || addDeclaration(dtd, theNode) == NO)
+		  if (dtd == NULL || addDeclaration(dtd, theNode, NULL) == NO)
 		    {
 		      [NSException raise: NSInternalInconsistencyException
 				  format: @"unable to detach a declaration"];
 		    }
+		  declarationsChanged(old);
 		  if (parent)
 		    {
 		      [parent _removeSubNode: self];
@@ -2712,6 +3013,26 @@ execute_xpath(xmlNodePtr node, NSString *xpath_exp, NSDictionary *constants,
       xmlChar 		*prefix = NULL;
       xmlChar 		*localName;
       
+      if (theNode->type == XML_ENTITY_REF_NODE)
+        {
+          return;	// It stands for text, which has no name
+        }
+      if (isDeclaration(theNode))
+        {
+          if (theNode->type == XML_ENTITY_DECL
+            && ((xmlEntityPtr)theNode)->etype == XML_INTERNAL_PREDEFINED_ENTITY)
+            {
+              return;	// It is static data
+            }
+          if (renameDeclaration(theNode,
+            (NULL == xmlName) ? (const xmlChar *)"" : xmlName) == NO)
+            {
+              [NSException raise: NSInvalidArgumentException
+                          format: @"the DTD already has a declaration of '%@'",
+                                  name];
+            }
+          return;
+        }
       if (NULL == xmlName)
         {
           xmlNodeSetName(theNode, (const xmlChar *)"");

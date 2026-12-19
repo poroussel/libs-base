@@ -31,6 +31,24 @@
 #import "GSInternal.h"
 GS_PRIVATE_INTERNAL(NSXMLDTDNode)
 
+/* Replace an identifier of an entity (other nodes have none). */
+static void
+setIdentifier(xmlNodePtr node, const xmlChar **identifier, NSString *value)
+{
+  if (node->type == XML_ENTITY_DECL
+    && ((xmlEntityPtr)node)->etype != XML_INTERNAL_PREDEFINED_ENTITY)
+    {
+      const xmlChar	*old = *identifier;
+
+      *identifier = XMLStringCopy(value);
+      if (old != NULL && (node->doc == NULL || node->doc->dict == NULL
+        || !xmlDictOwns(node->doc->dict, old)))
+        {
+          xmlFree((xmlChar *)old);
+        }
+    }
+}
+
 @implementation NSXMLDTDNode
 
 - (void) dealloc
@@ -107,7 +125,11 @@ GS_PRIVATE_INTERNAL(NSXMLDTDNode)
 
 - (NSString*) publicID
 {
- return StringFromXMLStringPtr(internal->node.entity->ExternalID);
+  if (internal->node.node->type != XML_ENTITY_DECL)
+    {
+      return @"";
+    }
+  return StringFromXMLStringPtr(internal->node.entity->ExternalID);
 }
 
 - (void) setDTDKind: (NSXMLDTDNodeKind)nodeKind
@@ -117,21 +139,27 @@ GS_PRIVATE_INTERNAL(NSXMLDTDNode)
 
 - (void) setNotationName: (NSString*)notationName
 {
-  internal->node.entity->name = XMLStringCopy(notationName);
+  [self setName: notationName];
 }
 
 - (void) setPublicID: (NSString*)publicID
 {
-  internal->node.entity->ExternalID = XMLStringCopy(publicID);
+  setIdentifier(internal->node.node,
+    &internal->node.entity->ExternalID, publicID);
 }
 
 - (void) setSystemID: (NSString*)systemID
 {
-  internal->node.entity->SystemID = XMLStringCopy(systemID);
+  setIdentifier(internal->node.node,
+    &internal->node.entity->SystemID, systemID);
 }
 
 - (NSString*) systemID
 {
+  if (internal->node.node->type != XML_ENTITY_DECL)
+    {
+      return @"";
+    }
   return StringFromXMLStringPtr(internal->node.entity->SystemID);
 }
 

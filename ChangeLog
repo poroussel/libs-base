@@ -1,5 +1,19 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/NSXMLNode.m: Keep the tables of a DTD up to date when its
+	declarations are renamed, inserted, detached or copied, and raise an
+	exception for a second one of the same name.  Move the strings of
+	declarations between documents.  Do not make an object for the private
+	document of a declaration.  ([NSXMLNode -setName:]) Do nothing for
+	entity references.
+	* Source/NSXMLDTDNode.m: Only use the identifiers of entities, and
+	free the old one when setting one.  ([NSXMLDTDNode -setNotationName:])
+	Use -setName:.
+	* Tests/base/NSXMLDTDNode/edit-declarations.m: Test renaming,
+	inserting, detaching and copying declarations.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/NSXMLNode.m: ([NSXMLNode -_ensurePlaceholders]) New, gives
 	the private document of a tree to the object for its top node, which
 	is what frees the tree, instead of to any node in it.
