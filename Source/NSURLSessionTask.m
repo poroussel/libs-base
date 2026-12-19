@@ -293,6 +293,9 @@ errorForCURLcode(CURL *handle, CURLcode code, char errorBuffer[CURL_ERROR_SIZE])
       case CURLE_WEIRD_SERVER_REPLY:
         urlError = NSURLErrorBadServerResponse;
         break;
+      case CURLE_TOO_MANY_REDIRECTS:
+        urlError = NSURLErrorHTTPTooManyRedirects;
+        break;
       case CURLE_REMOTE_ACCESS_DENIED:
         urlError = NSURLErrorNoPermissionsToReadFile;
         break;
@@ -391,6 +394,26 @@ progress_callback(void *clientp, curl_off_t dltotal, curl_off_t dlnow,
   [task _setCountOfBytesExpectedToReceive: dltotal];
 
   return 0;
+}
+
+/* Redirects followed for a delegate which has no method to decide. */
+#define	MAX_REDIRECTS	20
+
+static BOOL
+isHTTP(NSURL *url)
+{
+  NSString	*scheme = [[url scheme] lowercaseString];
+
+  return [scheme isEqualToString: @"http"]
+    || [scheme isEqualToString: @"https"];
+}
+
+static BOOL
+sameServer(NSURL *a, NSURL *b)
+{
+  return [[a scheme] caseInsensitiveCompare: [b scheme]] == NSOrderedSame
+    && [[a host] caseInsensitiveCompare: [b host]] == NSOrderedSame
+    && ([a port] == [b port] || [[a port] isEqual: [b port]]);
 }
 
 /* CURLOPT_HEADERFUNCTION: callback for received headers
@@ -674,8 +697,10 @@ header_callback(char *ptr, size_t size, size_t nitems, void *userdata)
                   [headerFields removeAllObjects];
                   return size * nitems;
                 }
-              else
+              else if (isHTTP(redirectURL))
                 {
+                  NSInvocation	*inv;
+
                   NSDebugLLog(
                     GS_NSURLSESSION_DEBUG_KEY,
                     @"task=%@ status=%ld has Location header but "
@@ -685,30 +710,35 @@ header_callback(char *ptr, size_t size, size_t nitems, void *userdata)
                     statusCode,
                     redirectURL);
 
-                  /* Remove handle for reconfiguration */
-                  [session _removeHandle: handle];
+                  /* The handle can not be reconfigured from a callback of
+                   * libcurl, so follow the redirect as if the delegate had
+                   * just allowed it.
+                   */
+                  curl_easy_pause(handle, CURLPAUSE_ALL);
+                  [task _setRedirectInProgress: YES];
+                  if (numberOfRedirects >= MAX_REDIRECTS)
+                    {
+                      inv = GSURLSessionInvocation(task,
+			@selector(_tooManyRedirects));
+                    }
+                  else
+                    {
+                      if (NO == sameServer(url, redirectURL))
+                        {
+                          [task _dropCredentials];
+                        }
+                      inv = GSURLSessionInvocation(task,
+			@selector(resumeWithRedirectRequest:));
+                      [inv setArgument: &newRequest atIndex: 2];
+                    }
+                  [session _enqueueDelegateInvocation: inv];
 
-                  curl_easy_setopt(
-                    handle,
-                    CURLOPT_URL,
-                    [[redirectURL absoluteString] UTF8String]);
-
-                  /* Reset statistics */
-                  [task _setCountOfBytesReceived: 0];
-                  [task _setCountOfBytesSent: 0];
-                  [task _setCountOfBytesExpectedToReceive: 0];
-                  [task _setCountOfBytesExpectedToSend: 0];
-
-                  [task _setCurrentRequest: newRequest];
-
-                  /* Re-add handle to session */
-                  [session _addHandle: handle];
+                  [headerFields removeAllObjects];
+                  return size * nitems;
                 }
-
-              [headerFields removeAllObjects];
-              return size * nitems;
             }
-          /* Without a valid Location (eg. 304 Not Modified) this is the
+          /* Without a valid Location (eg. 304 Not Modified), or with one that
+           * only the delegate could accept (eg. a file: URL), this is the
            * response.
            */
         }
@@ -1221,6 +1251,43 @@ write_callback(char *ptr, size_t size, size_t nmemb, void *userdata)
     @selector(_workResumeWithRedirectRequest:)
 				  target: self
 			      withObject: request];
+}
+
+/* The credentials of the request are not for another server, unless the
+ * delegate decides so.  A header without value is not sent by libcurl.
+ */
+- (void) _dropCredentials
+{
+  struct curl_slist	*l;
+
+  for (l = internal->_headerList; l != NULL; l = l->next)
+    {
+      if (strncasecmp(l->data, "Authorization:", 14) == 0)
+	{
+	  l->data[14] = '\0';
+	}
+      else if (strncasecmp(l->data, "Cookie:", 7) == 0)
+	{
+	  l->data[7] = '\0';
+	}
+    }
+}
+
+- (void) _tooManyRedirects
+{
+  [[self _session] _performSelectorOnWorkThread:
+    @selector(_workTooManyRedirects)
+				  target: self
+			      withObject: nil];
+}
+
+- (void) _workTooManyRedirects
+{
+  if ([self _redirectInProgress])
+    {
+      [self _setRedirectInProgress: NO];
+      [internal->_session _tooManyRedirectsForTask: self];
+    }
 }
 
 - (void) _workResumeWithRedirectRequest: (NSURLRequest *)userRequest

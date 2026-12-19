@@ -122,6 +122,8 @@
 
 -(NSInteger)_numberOfRedirects;
 -(void)_setNumberOfRedirects: (NSInteger)redirects;
+-(void)_tooManyRedirects;
+-(void)_dropCredentials;
 
 -(NSInteger)_headerCallbackCount;
 -(void)_setHeaderCallbackCount: (NSInteger)count;

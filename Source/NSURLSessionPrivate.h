@@ -137,6 +137,7 @@ typedef NS_ENUM(NSInteger, GSURLSessionProperties)
 -(void)_finishTask: (NSURLSessionTask *)task withCode: (CURLcode)code;
 
 -(void)_cancelTaskFromDelegate: (NSURLSessionTask *)task;
+- (void) _tooManyRedirectsForTask: (NSURLSessionTask *)task;
 
 /* Deliver a completion that was held back while the task awaited a
  * didReceiveResponse disposition (see -[NSURLSessionTask _heldCompletionCode]).

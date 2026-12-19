@@ -1,5 +1,16 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/NSURLSession.m:
+	* Source/NSURLSessionPrivate.h:
+	* Source/NSURLSessionTaskPrivate.h:
+	* Source/NSURLSessionTask.m: Follow redirects if the delegate has no
+	method to decide: 20 at most, to http: and https: only, and without
+	Authorization and Cookie headers for another server.
+	* Tests/base/NSURLSession/redirect-no-method.m: Test redirects to the
+	same and another server, to a file, and too many of them.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/NSURLSessionTask.m: End the task if the request made after a
 	redirect fails before a response, and if the task is cancelled before
 	the delegate has answered about a redirect.

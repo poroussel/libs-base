@@ -594,6 +594,12 @@ static NSURLSession * sharedSession = nil;
   RELEASE(self);
 }
 
+/* Called on the work thread when a task was redirected too often. */
+- (void) _tooManyRedirectsForTask: (NSURLSessionTask *)task
+{
+  [self _finishTask: task withCode: CURLE_TOO_MANY_REDIRECTS];
+}
+
 /* Called on the work thread when the delegate cancels a task from a callback
  * (refusing a redirect, or returning NSURLSessionResponseCancel from
  * URLSession:dataTask:didReceiveResponse:completionHandler:).  The response is
