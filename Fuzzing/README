@@ -41,6 +41,21 @@ commonly handle untrusted data:
   fuzz_regex       NSRegularExpression (GNUstep's code around ICU uregex)
   fuzz_charset     NSCharacterSet from bitmap data (with inputs of up to
                    40000 bytes, so that they cover more than the first plane)
+  fuzz_numfmt      NSNumberFormatter: formats, and strings to parse
+  fuzz_datefmt     NSDateFormatter, NSISO8601DateFormatter and NSDate: the same
+  fuzz_types       small parsers: type encodings, NSRectFromString() etc.,
+                   UUIDs, time zone and locale names, key paths
+
+Others take the input as a sequence of operations on an object (see
+fuzz_ops.h), and compare the results with those of a simple model, so
+that they also find wrong results:
+
+  fuzz_indexset    NSMutableIndexSet, with an array of flags
+  fuzz_attrstring  NSMutableAttributedString, with a value per character
+  fuzz_string      NSString: 8-bit, UTF-16 and plain subclass instances of
+                   the same string have to give the same results
+  fuzz_xmledit     NSXMLDocument editing: insertions, moves between documents,
+                   copies, detaches (memory errors only)
 
 An NSException raised for bad input is expected behaviour and is caught;
 crashes, sanitizer reports, hangs and excessive memory use are bugs.
@@ -55,6 +70,8 @@ Some harnesses avoid known bugs that nearly every input would reach
 (each harness lists them in its leading comment); build them with
 ADDITIONAL_OBJCFLAGS=-DFUZZ_KNOWN_BUGS to fuzz without these
 restrictions, once the bugs are fixed.
+The harnesses comparing with a model abort (CHECK failed) when a result
+differs.
 fuzz_base64 also aborts when an encode/decode round trip does not give
 back the input.
 
