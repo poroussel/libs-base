@@ -817,6 +817,21 @@ static int printf_unknown (GSStr, const struct printf_info *,
 /* Group digits of number string.  */
 static unichar *group_number (unichar *, unichar *, const char *, NSString *);
 
+/* Memory for a string argument too long to put on the stack. */
+static unichar *
+allocString(NSZone *zone, size_t length)
+{
+  unichar	*string = NSZoneMalloc(zone, length * sizeof(unichar));
+
+  if (string == NULL)
+    {
+      [NSException raise: NSMallocException
+		  format: @"Unable to allocate %lu characters to format string",
+		    (unsigned long)length];
+    }
+  return string;
+}
+
 /* The largest argument position accepted in a format ("%4096$d"): the
  * tables describing the arguments are allocated on the stack.
  */
@@ -1772,11 +1787,13 @@ NSDictionary *locale)
 	    /* Allocate dynamically an array which definitely is long
 	     * enough for the unichar version.
 	     */
-	    if (blen < 8192 || ((string = (unichar *)
-	      NSZoneMalloc(s->_zone, (blen + 1) * sizeof(unichar))) == NULL))
+	    if (blen < 8192)
 	      string = (unichar *) alloca((blen + 1) * sizeof(unichar));
 	    else
-	      string_malloced = 1;
+	      {
+		string = allocString(s->_zone, (size_t)blen + 1);
+		string_malloced = 1;
+	      }
 
 	    GSToUnicode(&string, &blen, (unsigned char*)str, len, enc, 0, 0);
 
@@ -1846,12 +1863,13 @@ NSDictionary *locale)
 
 	    /* Allocate dynamically an array which definitely is long
 	       enough for the wide character version.  */
-	    if (len < 8192
-	      || ((string = (unichar *) NSZoneMalloc(s->_zone, len * sizeof (unichar)))
-		    == NULL))
+	    if (len < 8192)
 	      string = (unichar *) alloca (len * sizeof (unichar));
 	    else
-	      string_malloced = 1;
+	      {
+		string = allocString(s->_zone, len);
+		string_malloced = 1;
+	      }
 
 	    r.location = 0;
 	    r.length = len;

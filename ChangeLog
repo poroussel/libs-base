@@ -1,5 +1,13 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/GSFormat.m: allocString(): New, raises an exception if there
+	is no memory for a long string argument, instead of trying to put it
+	on the stack.
+	* Tests/base/NSString/format-no-memory.m: Test a long argument when
+	there is no memory for it.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/NSSerializer.m: ([NSDeserializer
 	+deserializePropertyListLazilyFromData:
 	atCursor:length:mutableContainers:]) Read the property list at once.
