@@ -491,6 +491,52 @@ main(int argc, char **argv)
 	put(@"fuzz_urlsession", [NSString stringWithFormat: @"%lu",
 	  (unsigned long)j], m);
       }
+
+    /* And for fuzz_urlhandle: the request, and what the client does. */
+    for (j = 0; j < [a count] * 6; j++)
+      {
+	static const char	opts[6][2] = { {0, 0}, {0x12, 0}, {4, 0},
+	  {0x50, 0}, {0, 0x09}, {0, 0x11} };
+	NSMutableData		*m;
+
+	m = [NSMutableData dataWithBytes: opts[j % 6] length: 2];
+	[m appendData: utf8([a objectAtIndex: j / 6])];
+	[m appendBytes: "\xfe" "c" length: 2];
+	[m appendData: utf8(@"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok")];
+	put(@"fuzz_urlhandle", [NSString stringWithFormat: @"http%lu",
+	  (unsigned long)j], m);
+      }
+
+    /* FTP sessions: '|' is the end of a piece, '^' of a connection. */
+    a = [NSArray arrayWithObjects:
+      @"220 a\r\n|331 b\r\n|230 c\r\n|200 d\r\n|227 P (127,0,0,1,4,5)\r\n"
+	@"|150 e\r\n|226 f\r\n^he|llo",
+      @"220 a\r\n|331 b\r\n|230 c\r\n|200 d\r\n|227 P (127,0,0,1,4,5)\r\n"
+	@"|550 e\r\n|550 a: not a plain file\r\n^||||||",
+      @"220-a\r\n b\r\n220 c\r\n|230 d\r\n|200 e\r\n|227 (1,2)\r\n",
+      @"~|\1" @"220 a~~b\r\n|33|1 b\r\n|530 no\r\n", nil];
+    for (j = 0; j < [a count] * 5; j++)
+      {
+	static const char	opts[5][2] = { {1, 0}, {3, 0}, {0x41, 0},
+	  {1, 0x09}, {1, 0x11} };
+	const char		*p = [[a objectAtIndex: j / 5] UTF8String];
+	NSMutableData		*m;
+
+	m = [NSMutableData dataWithBytes: opts[j % 5] length: 2];
+	for (; *p != '\0'; p++)
+	  {
+	    if (*p == '|')
+	      [m appendBytes: "\xfe" "c" length: 2];
+	    else if (*p == '^')
+	      [m appendBytes: "\xfe" "n" length: 2];
+	    else if (*p == '~')		/* A telnet command. */
+	      [m appendBytes: "\xff\xfd" length: 2];
+	    else
+	      [m appendBytes: p length: 1];
+	  }
+	put(@"fuzz_urlhandle", [NSString stringWithFormat: @"ftp%lu",
+	  (unsigned long)j], m);
+      }
   }
 
   /* NSTimeZone: the zones shipped with the system, if any. */

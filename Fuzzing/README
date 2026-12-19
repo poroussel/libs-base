@@ -32,6 +32,8 @@ commonly handle untrusted data:
                    a delegate which may cancel; no network is used
   fuzz_urlsession  NSURLSession: the same for its tasks, with its threads and
                    libcurl (whose development files are needed)
+  fuzz_urlhandle   NSURLHandle for http: and ftp: URLs, also by a proxy: what
+                   the server sends, on local sockets in the run loop
   fuzz_cookie      NSHTTPCookie Set-Cookie/Set-Cookie2 parsing
   fuzz_url         NSURL (absolute and relative) and NSURLComponents
   fuzz_uritemplate GSURITemplate (RFC 6570) parsing and expansion
