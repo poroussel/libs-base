@@ -525,6 +525,16 @@ typedef struct
 	initWithRequest: this->_request
 	cachedResponse: nil
 	client: (id<NSURLProtocolClient>)self];
+      if (nil == this->_protocol)
+	{
+	  /* Nothing handles the URL that the server sent us to.
+	   */
+	  [self URLProtocol: nil didFailWithError:
+	    [NSError errorWithDomain: NSURLErrorDomain
+				code: NSURLErrorUnsupportedURL
+			    userInfo: nil]];
+	  return;
+	}
       [this->_protocol startLoading];
     }
   else if (this->_debug)
