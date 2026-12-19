@@ -543,6 +543,8 @@ getRInfo(SOCKET s, int make)
 	      _rInfo = tmp;
 	    }
 	  _rInfoCount++;
+	  /* The entry may hold a copy of one which was deleted. */
+	  memset(&_rInfo[_rInfoCount-1], '\0', sizeof(RInfo));
 	  _rInfo[_rInfoCount-1].s = s;
 	  return &(_rInfo[_rInfoCount-1]);
 	}
@@ -609,6 +611,8 @@ getWInfo(SOCKET s, int make)
 	      _wInfo = tmp;
 	    }
 	  _wInfoCount++;
+	  /* The entry may hold a copy of one which was deleted. */
+	  memset(&_wInfo[_wInfoCount-1], '\0', sizeof(WInfo));
 	  _wInfo[_wInfoCount-1].s = s;
 	  return &(_wInfo[_wInfoCount-1]);
 	}

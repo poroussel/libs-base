@@ -1,5 +1,11 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Tools/gdomap.c: (getRInfo, getWInfo) Clear an entry used again: it
+	could hold the buffer of another connection, then released twice.
+	* Tests/base/gdomap/illegal.m: Test requests with an illegal port type.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/GSFTPURLHandle.m: Fail for a missing file: only load an empty
 	listing if the server says that the path is not a plain file.
 	* Tests/base/NSURLHandle/ftp-not-found.m: Test a missing file.
