@@ -1384,6 +1384,15 @@ write_callback(char *ptr, size_t size, size_t nmemb, void *userdata)
 /* The delegate replies to URLSession:taskNeedsNewBodyStream: here. */
 - (void) resumeWithBodyStream: (NSInputStream *)bodyStream
 {
+  /* libcurl may only be called from the work thread. */
+  [[self _session] _performSelectorOnWorkThread:
+    @selector(_workResumeWithBodyStream:)
+				  target: self
+			      withObject: bodyStream];
+}
+
+- (void) _workResumeWithBodyStream: (NSInputStream *)bodyStream
+{
   if (nil != bodyStream)
     {
       [internal->_taskData setObject: bodyStream forKey: taskInputStreamKey];

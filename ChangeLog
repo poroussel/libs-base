@@ -1,5 +1,12 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/NSURLSessionTask.m: ([NSURLSessionTask
+	-resumeWithBodyStream:]) Do the work in the work thread.
+	* Tests/base/NSURLSession/body-stream.m: Test a delegate giving a new
+	body stream.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/NSURLSession.m: ([NSURLSession -_workInvalidateAndCancel])
 	Enumerate a copy of the tasks, as cancelling one can remove it.
 	* Tests/base/NSURLSession/invalidate-waiting.m: Test tasks which wait
