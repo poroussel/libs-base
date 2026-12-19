@@ -1,5 +1,10 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Tools/gdomap.c: (map_by_port) Do not log what follows a name.
+	* Tests/base/gdomap/log.m: Test the log of a name found by its port.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Tools/gdomap.c: (load_iface) Allow for the interfaces of a previous
 	file.
 	* Tests/base/gdomap/interfaces.m: Test two files of interfaces.

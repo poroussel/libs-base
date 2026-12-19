@@ -860,8 +860,8 @@ map_by_port(unsigned p, unsigned char t)
     {
       if (debug > 2)
 	{
-	  snprintf(ebuf, sizeof(ebuf), "Found port %d with name %s",
-		map[index]->port, map[index]->name);
+	  snprintf(ebuf, sizeof(ebuf), "Found port %d with name %.*s",
+		map[index]->port, map[index]->size, map[index]->name);
 	  gdomap_log(LOG_DEBUG);
 	}
       return map[index];
