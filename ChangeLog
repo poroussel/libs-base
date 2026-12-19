@@ -1,5 +1,13 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/NSURLSessionTask.m: Read headers which are not UTF-8 as
+	Latin-1.
+	* Tests/base/NSURLSession/latin1-header.m: Test a header in Latin-1.
+	* Tests/base/NSURLSession/rawServer.h: New, a server sending given
+	bytes, and delegates noting what they are told.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/NSURLProtocol.m: ([_NSHTTPURLProtocol -startLoading]) Add a
 	missing path before the query or fragment, whichever comes first, and
 	fail if there is still no path instead of trying for ever.

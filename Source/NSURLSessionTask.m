@@ -432,6 +432,15 @@ header_callback(char *ptr, size_t size, size_t nitems, void *userdata)
     initWithBytes: ptr
     length: nitems
     encoding: NSUTF8StringEncoding]);
+  if (nil == headerLine)
+    {
+      /* Not UTF-8: any bytes are valid in Latin-1, the traditional encoding.
+       */
+      headerLine = AUTORELEASE([[NSString alloc]
+	initWithBytes: ptr
+	length: nitems
+	encoding: NSISOLatin1StringEncoding]);
+    }
 
   // First line is the HTTP Version
   if (1 == headerCallbackCount)
