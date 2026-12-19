@@ -760,13 +760,20 @@ static NSLock			*urlLock = nil;
 		  dHandle = [NSFileHandle
 		    fileHandleAsClientInBackgroundAtAddress: h service: p
 		    protocol: @"tcp"];
-      		  IF_NO_ARC([dHandle retain];)
-		  nc = [NSNotificationCenter defaultCenter];
-		  [nc addObserver: self
-			 selector: @selector(_data:)
-			     name: GSFileHandleConnectCompletionNotification
-			   object: dHandle];
-		  state = data;
+		  if (dHandle == nil)
+		    {
+		      e = @"Unable to open the data connection";
+		    }
+		  else
+		    {
+		      IF_NO_ARC([dHandle retain];)
+		      nc = [NSNotificationCenter defaultCenter];
+		      [nc addObserver: self
+			     selector: @selector(_data:)
+				 name: GSFileHandleConnectCompletionNotification
+			       object: dHandle];
+		      state = data;
+		    }
 		}
 	    }
 	  else
@@ -902,6 +909,10 @@ static NSLock			*urlLock = nil;
 	  if ([d length] > 0)
 	    {
 	      [self didLoadBytes: d loadComplete: NO];
+	      if (dHandle == nil)
+		{
+		  return;		// Cancelled by a client
+		}
 	      [nc addObserver: self
 		     selector: @selector(_data:)
 			 name: NSFileHandleReadCompletionNotification

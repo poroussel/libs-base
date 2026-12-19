@@ -1,5 +1,13 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/GSFTPURLHandle.m: Do not observe the data connection when
+	there is none: cancelled by a client, or could not be opened.
+	* Tests/base/NSURLHandle/ftp-cancel.m:
+	* Tests/base/NSURLHandle/ftp-bad-port.m: Test a cancel by the client,
+	and a port which can not be used.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/GSFTPURLHandle.m: ([GSFTPURLHandle -loadInBackground]) Fail
 	if the user, password or path has a newline.
 	* Tests/base/NSURLHandle/ftp-newline.m: Test URLs with newlines.
