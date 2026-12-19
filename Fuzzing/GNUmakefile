@@ -151,6 +151,9 @@ fuzz_charset_MAXLEN = 40000
 fuzz_socketport_MAXLEN = 20000
 fuzz_messageport_MAXLEN = 20000
 
+# This one sets options of the libcurl handles.
+fuzz_urlsession_TOOL_LIBS = -lcurl
+
 include $(GNUSTEP_MAKEFILES)/tool.make
 
 FUZZ_ENV = FUZZ_BIN="$(abspath $(GNUSTEP_OBJ_DIR))" FUZZ_ARGS="$(fuzzargs)" \

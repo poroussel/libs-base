@@ -472,6 +472,25 @@ main(int argc, char **argv)
 	  (unsigned long)j], m);
       }
 
+    /* And for fuzz_urlsession: the kind of task and whether the delegate
+     * answers about redirects, what it does and when, what the program does.
+     */
+    for (j = 0; j < [a count] * 8; j++)
+      {
+	static const char	opts[8][3] = { {0, 0, 0}, {0x20, 0, 0},
+	  {1, 0, 1}, {2, 0, 0}, {0x13, 0, 0}, {0, 0x09, 0}, {0, 0x12, 8},
+	  {0x21, 0, 4} };
+	NSMutableData		*m;
+
+	m = [NSMutableData dataWithBytes: opts[j % 8] length: 3];
+	[m appendData: utf8([a objectAtIndex: j / 8])];
+	[m appendBytes: "\xffn" length: 2];
+	[m appendData: utf8(@"HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nhe")];
+	[m appendBytes: "\xff" "c" length: 2];
+	[m appendData: utf8(@"llo")];
+	put(@"fuzz_urlsession", [NSString stringWithFormat: @"%lu",
+	  (unsigned long)j], m);
+      }
   }
 
   /* NSTimeZone: the zones shipped with the system, if any. */
