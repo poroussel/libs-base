@@ -1,5 +1,12 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Tools/gdnc.m: ([GDNCServer -deliverPending]) Keep the client while
+	it is sent a notification.
+	* Tests/base/gdnc/lifetime.m: Test a client unregistered while it is
+	sent a notification.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Tools/gdnc.m: ([GDNCServer -setSuspended:for:]) Send what is queued
 	when a client is resumed, and honour
 	NSNotificationSuspensionBehaviorDeliverImmediately.

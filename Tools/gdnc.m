@@ -942,14 +942,18 @@ checkClass(id object, Class expected)
   while ([pending count] > 0)
     {
       GDNCObserver	*obs = RETAIN([pending objectAtIndex: 0]);
+      NSDistantObject	*client = nil;
       NSConnection	*c = nil;
       BOOL		failed = NO;
 
       [pending removeObjectAtIndex: 0];
       if (NSHashGet(allObservers, obs) != 0)
 	{
-	  c = RETAIN([(NSDistantObject*)obs->client->client
-	    connectionForProxy]);
+	  /* While this waits to write to the client, what is received may
+	   * remove the client.
+	   */
+	  client = RETAIN((NSDistantObject*)obs->client->client);
+	  c = RETAIN([client connectionForProxy]);
 	}
 
       /*
@@ -968,11 +972,11 @@ checkClass(id object, Class expected)
 	      [obs->queue removeObjectAtIndex: 0];
   if (debugging)
     NSLog(@"Posting to observer %llu with %@", (unsigned long long)obs->observer, n);
-	      [obs->client->client postNotificationName: n->name
-						 object: n->object
-					       userInfo: n->info
-					       selector: obs->selector
-						     to: obs->observer];
+	      [(id<GDNCClient>)client postNotificationName: n->name
+						    object: n->object
+						  userInfo: n->info
+						  selector: obs->selector
+							to: obs->observer];
 	    }
 	  NS_HANDLER
 	    {
@@ -993,6 +997,7 @@ checkClass(id object, Class expected)
 	  RELEASE(n);
 	}
       RELEASE(c);
+      RELEASE(client);
       RELEASE(obs);
     }
   delivering = NO;
