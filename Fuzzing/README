@@ -42,6 +42,10 @@ commonly handle untrusted data:
                    sequences of what its clients ask, which may fail or leave
                    while being sent a notification; what they receive is
                    checked against a model
+  fuzz_stream      the network streams (NSStream) and their TLS support, as a
+                   client or a server: what the peer sends, its certificate, and
+                   what the program does with the streams, also while it is sent
+                   an event (needs Linux and the development files of GnuTLS)
   fuzz_cookie      NSHTTPCookie Set-Cookie/Set-Cookie2 parsing
   fuzz_url         NSURL (absolute and relative) and NSURLComponents
   fuzz_uritemplate GSURITemplate (RFC 6570) parsing and expansion

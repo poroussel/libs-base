@@ -154,6 +154,9 @@ fuzz_messageport_MAXLEN = 20000
 # This one sets options of the libcurl handles.
 fuzz_urlsession_TOOL_LIBS = -lcurl
 
+# This one is the peer of TLS connections.
+fuzz_stream_TOOL_LIBS = -lgnutls
+
 # These include the source of the tool, which needs the config.h written
 # by ../configure.
 fuzz_gdomap_INCLUDE_DIRS = -I$(TOP_DIR)/Headers/GNUstepBase -I$(TOP_DIR)/Tools

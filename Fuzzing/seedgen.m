@@ -172,6 +172,27 @@ putGdncSeeds(void)
     }
 }
 
+/* The network streams: see the harness for the modes and operations. */
+static void
+putStreamSeeds(void)
+{
+  static const unsigned char	modes[] = { 0x00, 0x01, 0x02, 0x03, 0x04, 0x05,
+    0x06, 0x07, 0x08, 0x09, 0x0d, 0x11, 0x31, 0x51, 0x80, 0x81 };
+  /* Options, data from the peer, read and write, then the peer closes. */
+  static const unsigned char	seq[] = { 0, 0, 0x02, 0x20, 0, 0x0b, 0x01, 0x20,
+    0x04, 0x03, 0x40, 0, 0x0b, 0x02, 0, 0x88 };
+  NSMutableData		*d = [NSMutableData dataWithBytes: seq
+						   length: sizeof(seq)];
+  unsigned		i;
+
+  for (i = 0; i < sizeof(modes); i++)
+    {
+      ((unsigned char*)[d mutableBytes])[0] = modes[i];
+      put(@"fuzz_stream", [NSString stringWithFormat: @"mode%02x", modes[i]],
+	d);
+    }
+}
+
 int
 main(int argc, char **argv)
 {
@@ -182,6 +203,7 @@ main(int argc, char **argv)
   outDir = [NSString stringWithUTF8String: argc > 1 ? argv[1] : "corpus"];
   putGdomapSeeds();
   putGdncSeeds();
+  putStreamSeeds();
   objs = [NSArray arrayWithObjects:
     @"hello",
     [NSString stringWithFormat: @"%C%C caf%C", 0x20ac, 0xd83d, 0xe9],
