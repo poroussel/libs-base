@@ -530,6 +530,10 @@ static RunLoopEventType typeForStream(NSStream *aStream)
   NSRunLoop		*k;
   NSMutableArray	*v;
 
+  if (NSStreamStatusClosed == _currentStatus)
+    {
+      return;	// Nothing would remove it when it is deallocated.
+    }
   enumerator = NSEnumerateMapTable(_loops);
   while (NSNextMapEnumeratorPair(&enumerator, (void **)(&k), (void**)&v))
     {
