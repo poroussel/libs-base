@@ -26,6 +26,7 @@
 
 #define	GS_NSDistributedNotificationCenter_IVARS \
   NSMutableArray	*_observations; \
+  NSLock		*_observationsLock; \
   NSTimeInterval	_reconnectDelay; \
   BOOL			_reconnectScheduled
 
@@ -303,6 +304,7 @@ static gs_mutex_t 			classLock = GS_MUTEX_INIT_STATIC;
   RELEASE(_remote);
   RELEASE(_type);
   RELEASE(internal->_observations);
+  RELEASE(internal->_observationsLock);
   GS_DESTROY_INTERNAL(NSDistributedNotificationCenter)
   [super dealloc];
 }
@@ -406,20 +408,35 @@ static gs_mutex_t 			classLock = GS_MUTEX_INIT_STATIC;
       GSDistributedObservation	*o;
 
       [self _connect];
-      [(id<GDNCProtocol>)_remote addObserver: (uint64_t)(uintptr_t)anObserver
-				    selector: NSStringFromSelector(aSelector)
-				        name: notificationName
-				      object: anObject
-			  suspensionBehavior: suspensionBehavior
-					 for: (id<GDNCClient>)self];
-      o = [GSDistributedObservation new];
+      o = AUTORELEASE([GSDistributedObservation new]);
       o->observer = (uint64_t)(uintptr_t)anObserver;
       o->selector = RETAIN(NSStringFromSelector(aSelector));
       o->name = [notificationName copy];
       o->object = [anObject copy];
       o->behavior = suspensionBehavior;
+      /* Known before gdnc is told, as a notification may be received
+       * before its reply.
+       */
+      [internal->_observationsLock lock];
       [internal->_observations addObject: o];
-      RELEASE(o);
+      [internal->_observationsLock unlock];
+      NS_DURING
+	{
+	  [(id<GDNCProtocol>)_remote addObserver: o->observer
+					selector: o->selector
+					    name: notificationName
+					  object: anObject
+			      suspensionBehavior: suspensionBehavior
+					     for: (id<GDNCClient>)self];
+	}
+      NS_HANDLER
+	{
+	  [internal->_observationsLock lock];
+	  [internal->_observations removeObjectIdenticalTo: o];
+	  [internal->_observationsLock unlock];
+	  [localException raise];
+	}
+      NS_ENDHANDLER
     }
   NS_HANDLER
     {
@@ -541,8 +558,10 @@ static gs_mutex_t 			classLock = GS_MUTEX_INIT_STATIC;
   [_centerLock lock];
   NS_DURING
     {
-      NSUInteger	i = [internal->_observations count];
+      NSUInteger	i;
 
+      [internal->_observationsLock lock];
+      i = [internal->_observations count];
       while (i-- > 0)
 	{
 	  GSDistributedObservation	*o;
@@ -556,6 +575,7 @@ static gs_mutex_t 			classLock = GS_MUTEX_INIT_STATIC;
 	      [internal->_observations removeObjectAtIndex: i];
 	    }
 	}
+      [internal->_observationsLock unlock];
       [self _connect];
       [(id<GDNCProtocol>)_remote removeObserver: (uint64_t)(uintptr_t)anObserver
 					   name: notificationName
@@ -908,6 +928,7 @@ static gs_mutex_t 			classLock = GS_MUTEX_INIT_STATIC;
   _centerLock = [NSRecursiveLock new];
   _type = RETAIN(type);
   internal->_observations = [NSMutableArray new];
+  internal->_observationsLock = [NSLock new];
   return self;
 }
 
@@ -991,16 +1012,46 @@ static gs_mutex_t 			classLock = GS_MUTEX_INIT_STATIC;
 		     selector: (NSString*)aSelector
 			   to: (uint64_t)observer
 {
-  id			userInfo;
-  NSNotification	*notification;
-  id			recipient = (id)(uintptr_t)observer;
+  id			recipient = nil;
+  SEL			sel = 0;
+  NSUInteger		i;
 
-  userInfo = [NSUnarchiver unarchiveObjectWithData: info];
-  notification = [NSNotification notificationWithName: name
-					       object: object
-					     userInfo: userInfo];
-  [recipient performSelector: GSSelectorFromNameAndTypes([aSelector cString], 0)
-		  withObject: notification];
+  /* The observer is an address we gave to gdnc.  Only use it if it is still
+   * that of an observer: this one may have been removed (and deallocated)
+   * after the notification was sent, and what is received may be wrong.
+   */
+  [internal->_observationsLock lock];
+  i = [internal->_observations count];
+  while (i-- > 0)
+    {
+      GSDistributedObservation	*o;
+
+      o = [internal->_observations objectAtIndex: i];
+      if (o->observer == observer && [o->selector isEqual: aSelector]
+	&& (o->name == nil || [o->name isEqual: name])
+	&& (o->object == nil || [o->object isEqual: object]))
+	{
+	  recipient = (id)(uintptr_t)observer;
+	  sel = NSSelectorFromString(o->selector);
+	  break;
+	}
+    }
+  [internal->_observationsLock unlock];
+
+  if (recipient != nil)
+    {
+      id		userInfo = nil;
+      NSNotification	*notification;
+
+      if (info != nil)
+	{
+	  userInfo = [NSUnarchiver unarchiveObjectWithData: info];
+	}
+      notification = [NSNotification notificationWithName: name
+						   object: object
+						 userInfo: userInfo];
+      [recipient performSelector: sel withObject: notification];
+    }
 }
 
 @end

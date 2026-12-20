@@ -1,5 +1,13 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/NSDistributedNotificationCenter.m: Only use an observer
+	received from gdnc if it is one of ours, for the notification and
+	selector received.
+	* Tests/base/NSDistributedNotificationCenter/staleObserver.m: Test
+	notifications for an observer which was removed.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Tools/gdnc.m: Report success when started in the background.
 	* Tests/base/gdnc/status.m: Test the exit status.
 
