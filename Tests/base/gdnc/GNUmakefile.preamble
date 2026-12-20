@@ -1,0 +1,3 @@
+# The tests include the source of gdnc
+ADDITIONAL_INCLUDE_DIRS += -I../../../Headers/GNUstepBase -I../../../Source \
+  -I../../../Tools

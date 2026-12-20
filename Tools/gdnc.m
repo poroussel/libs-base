@@ -958,6 +958,11 @@ ihandler(int sig)
       if (objList != nil)
 	{
 	  [objList removeObjectIdenticalTo: observer];
+	  if ([objList count] == 0)
+	    {
+	      [observersForObjects
+		removeObjectForKey: observer->notificationObject];
+	    }
 	}
     }
   if (observer->notificationName)
@@ -968,6 +973,11 @@ ihandler(int sig)
       if (namList != nil)
 	{
 	  [namList removeObjectIdenticalTo: observer];
+	  if ([namList count] == 0)
+	    {
+	      [observersForNames
+		removeObjectForKey: observer->notificationName];
+	    }
 	}
     }
   NSHashRemove(allObservers, observer);
