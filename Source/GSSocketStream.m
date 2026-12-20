@@ -790,6 +790,28 @@ static NSArray  *keys = nil;
       h = [[GSTLSHandler alloc] initWithInput: i output: o];
       [i _setHandler: h];
       [o _setHandler: h];
+      if ((nil == h && NO == [tls isEqual: NSStreamSocketSecurityLevelNone])
+	|| (h != nil && nil == h->session))
+	{
+	  NSError	*e;
+
+	  /* TLS was asked for, but this level is not supported or there is
+	   * a problem with the options (such as a missing certificate).
+	   * The streams must not wait for a handshake, nor be used as if
+	   * there was no need for TLS.
+	   */
+	  e = [NSError errorWithDomain: NSCocoaErrorDomain
+	    code: 0
+	    userInfo: [NSDictionary dictionaryWithObject:
+	      @"Unable to set up the TLS session"
+	      forKey: NSLocalizedDescriptionKey]];
+	  if (h != nil)
+	    {
+	      h->handshake = NO;
+	    }
+	  [i _recordError: e];
+	  [o _recordError: e];
+	}
       RELEASE(h);
     }
 }
@@ -2281,6 +2303,10 @@ setNonBlocking(SOCKET fd)
       if (nil == _handler)
         {
           [GSTLSHandler tryInput: self output: _sibling];
+	  if (NSStreamStatusError == _currentStatus)
+	    {
+	      return;
+	    }
         }
 
       result = connect([self _sock], &_address.s,
@@ -2882,6 +2908,10 @@ setNonBlocking(SOCKET fd)
       if (nil == _handler)
         {
           [GSTLSHandler tryInput: _sibling output: self];
+	  if (NSStreamStatusError == _currentStatus)
+	    {
+	      return;
+	    }
         }
 
       result = connect([self _sock], &_address.s,
