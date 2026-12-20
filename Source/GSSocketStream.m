@@ -504,6 +504,7 @@ GSPrivateSockaddrSetup(NSString *machine, uint16_t port,
 - (GSSocketOutputStream*) ostream;
 
 - (void) bye;           /* Close down the handled session.   */
+- (void) bye: (NSStream*)stream;	/* The same, as stream is closed. */
 - (BOOL) handshake;     /* A handshake/hello is in progress. */
 - (void) hello;         /* Start up the session handshake.   */
 - (BOOL) readable;      /* is there buffered data to read?   */
@@ -528,6 +529,11 @@ GSPrivateSockaddrSetup(NSString *machine, uint16_t port,
 - (void) bye
 {
   [self subclassResponsibility: _cmd];
+}
+
+- (void) bye: (NSStream*)stream
+{
+  [self bye];
 }
 
 - (BOOL) handshake
@@ -600,6 +606,7 @@ GSPrivateSockaddrSetup(NSString *machine, uint16_t port,
 @interface      GSTLSHandler : GSStreamHandler
 {
 @public
+  NSStream      *closing;       // Being closed, not retained
   GSTLSSession  *session;
   unsigned      calls;          // Calls into the session in progress
   BOOL          byePending;     // Closed down during such a call
@@ -810,6 +817,8 @@ static NSArray  *keys = nil;
 
 - (void) bye
 {
+  BOOL	failed = handshake;
+
   handshake = NO;
   active = NO;
   if (calls > 0)
@@ -822,6 +831,20 @@ static NSArray  *keys = nil;
     }
   byePending = NO;
   [session disconnect: NO];
+  if (failed)
+    {
+      /* One of the streams was closed: the other can not be used either, and
+       * must not be seen as open without TLS.
+       */
+      [self handshakeFailed: @"Closed during TLS handshake"];
+    }
+}
+
+- (void) bye: (NSStream*)stream
+{
+  closing = stream;
+  [self bye];
+  closing = nil;
 }
 
 /* Records a failed read or write as an error on its stream.
@@ -842,7 +865,7 @@ static NSArray  *keys = nil;
 }
 
 /* Records a failed handshake as an error on both streams, so that neither
- * is reported as open.
+ * is reported as open.  One being closed by its user has not failed.
  */
 - (void) handshakeFailed: (NSString*)problem
 {
@@ -856,11 +879,13 @@ static NSArray  *keys = nil;
     code: 0
     userInfo: [NSDictionary dictionaryWithObject: problem
       forKey: NSLocalizedDescriptionKey]];
-  if ([istream streamStatus] != NSStreamStatusError)
+  if ((NSStream*)istream != closing
+    && [istream streamStatus] != NSStreamStatusError)
     {
       [istream _recordError: theError];
     }
-  if ([ostream streamStatus] != NSStreamStatusError)
+  if ((NSStream*)ostream != closing
+    && [ostream streamStatus] != NSStreamStatusError)
     {
       [ostream _recordError: theError];
     }
@@ -2351,7 +2376,7 @@ setNonBlocking(SOCKET fd)
           return;
         }
     }
-  [_handler bye];
+  [_handler bye: self];
 #if	defined(_WIN32)
   [super close];
   if (_sibling && [_sibling streamStatus] != NSStreamStatusClosed)
@@ -2954,7 +2979,7 @@ setNonBlocking(SOCKET fd)
           return;
         }
     }
-  [_handler bye];
+  [_handler bye: self];
 #if	defined(_WIN32)
   if (_sibling && [_sibling streamStatus] != NSStreamStatusClosed)
     {

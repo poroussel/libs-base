@@ -1,5 +1,12 @@
 2026-12-20 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/GSSocketStream.m: When a stream is closed during the TLS
+	handshake, the other one has an error.
+	* Tests/base/NSStream/tlsCloseOne.m: Test closing one stream during
+	the handshake.
+
+2026-12-20 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/GSSocketStream.m: Report a fatal TLS error when reading.
 	* Tests/base/NSStream/tlsReadError.m: Test reading a record which was
 	altered.
