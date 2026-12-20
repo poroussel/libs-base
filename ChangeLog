@@ -1,5 +1,13 @@
 2026-12-20 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/GSSocketStream.m:
+	* Source/GSStream.m: Let a stream be opened whatever is done with the
+	other one of the pair while connecting.
+	* Tests/base/NSStream/connecting.m: Test using the streams of a pair
+	while connecting.
+
+2026-12-20 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/GSStream.m: ([GSStream -_setStatus:]) Do not change the
 	status of a stream which was closed or has an error.
 	* Source/GSSocketStream.m: Do not read or write after an error.

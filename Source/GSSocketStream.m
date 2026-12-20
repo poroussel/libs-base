@@ -1964,6 +1964,32 @@ setNonBlocking(SOCKET fd)
   return -1;
 }
 
+#if	!defined(_WIN32)
+/* While connecting, only one stream of a pair is in the run loops to wait for
+ * the connection: it must still be so when their run loops change.
+ */
+- (void) removeFromRunLoop: (NSRunLoop *)aRunLoop forMode: (NSString *)mode
+{
+  [super removeFromRunLoop: aRunLoop forMode: mode];
+  if (NSStreamStatusOpening == _currentStatus && NO == _scheduled
+    && [_sibling streamStatus] == NSStreamStatusOpening
+    && NO == [_sibling _scheduled])
+    {
+      [_sibling _schedule];
+    }
+}
+
+- (void) scheduleInRunLoop: (NSRunLoop *)aRunLoop forMode: (NSString *)mode
+{
+  [super scheduleInRunLoop: aRunLoop forMode: mode];
+  if (NSStreamStatusOpening == _currentStatus && NO == _scheduled
+    && NO == [_sibling _scheduled])
+    {
+      [self _schedule];
+    }
+}
+#endif
+
 - (void) _sendEvent: (NSStreamEvent)event
 {
   /* If the receiver has a TLS handshake in progress,
@@ -2158,7 +2184,11 @@ setNonBlocking(SOCKET fd)
 {
   NSDebugMLLog(@"NSStream", @"%@", self);
   // could be opened because of sibling
-  if ([self _isOpened])
+  if ([self _isOpened] || NSStreamStatusClosed == _currentStatus)
+    return;
+  // already waiting for the connection
+  if (NSStreamStatusOpening == _currentStatus && NO == _passive
+    && NO == [_sibling _isOpened])
     return;
   if (_sibling && [_sibling streamStatus] == NSStreamStatusError)
     {
@@ -2269,6 +2299,14 @@ setNonBlocking(SOCKET fd)
 
 - (void) close
 {
+#if	!defined(_WIN32)
+  /* Shutting down a socket which is not connected yet would abort the
+   * connection of the other stream.
+   */
+  BOOL	opening = (NSStreamStatusOpening == _currentStatus
+    && [_sibling streamStatus] == NSStreamStatusOpening) ? YES : NO;
+#endif
+
   NSDebugMLLog(@"NSStream", @"%@", self);
   /* If the socket descriptor is still present, we need to close it to
    * avoid a leak no matter what the nominal state of the stream is.
@@ -2323,6 +2361,8 @@ setNonBlocking(SOCKET fd)
   // read shutdown is ignored, because the other side may shutdown first.
   if (!_sibling || [_sibling streamStatus] == NSStreamStatusClosed)
     close((intptr_t)_loopID);
+  else if (opening)
+    [_sibling _schedule];	// It must now wait for the connection.
   else
     shutdown((intptr_t)_loopID, SHUT_RD);
   _loopID = (void*)(intptr_t)-1;
@@ -2364,9 +2404,9 @@ setNonBlocking(SOCKET fd)
     {
       return 0;
     }
-  if ([self streamStatus] == NSStreamStatusError)
+  if ([self _isOpened] == NO || [self streamStatus] == NSStreamStatusError)
     {
-      return -1;	// The status must not change.
+      return -1;	// Not connected: the status must not change.
     }
   if ([self streamStatus] == NSStreamStatusAtEnd)
     {
@@ -2589,7 +2629,8 @@ setNonBlocking(SOCKET fd)
           myEvent = NSStreamEventOpenCompleted;
           _passive = YES;
           [self open];
-          // notify sibling
+          // notify sibling, even if our delegate has closed this stream
+          [_sibling _setPassive: YES];
           [_sibling open];
           [_sibling _sendEvent: myEvent];
         }
@@ -2676,9 +2717,9 @@ setNonBlocking(SOCKET fd)
     {
       return 0;
     }
-  if ([self streamStatus] == NSStreamStatusError)
+  if ([self _isOpened] == NO || [self streamStatus] == NSStreamStatusError)
     {
-      return -1;	// The status must not change.
+      return -1;	// Not connected: the status must not change.
     }
   if ([self streamStatus] == NSStreamStatusAtEnd)
     {
@@ -2744,7 +2785,11 @@ setNonBlocking(SOCKET fd)
 {
   NSDebugMLLog(@"NSStream", @"%@", self);
   // could be opened because of sibling
-  if ([self _isOpened])
+  if ([self _isOpened] || NSStreamStatusClosed == _currentStatus)
+    return;
+  // already waiting for the connection
+  if (NSStreamStatusOpening == _currentStatus && NO == _passive
+    && NO == [_sibling _isOpened])
     return;
   if (_sibling && [_sibling streamStatus] == NSStreamStatusError)
     {
@@ -2857,6 +2902,14 @@ setNonBlocking(SOCKET fd)
 
 - (void) close
 {
+#if	!defined(_WIN32)
+  /* Shutting down a socket which is not connected yet would abort the
+   * connection of the other stream.
+   */
+  BOOL	opening = (NSStreamStatusOpening == _currentStatus
+    && [_sibling streamStatus] == NSStreamStatusOpening) ? YES : NO;
+#endif
+
   NSDebugMLLog(@"NSStream", @"%@", self);
   /* If the socket descriptor is still present, we need to close it to
    * avoid a leak no matter what the nominal state of the stream is.
@@ -2911,9 +2964,11 @@ setNonBlocking(SOCKET fd)
   // read shutdown is ignored, because the other side may shutdown first.
   if (!_sibling || [_sibling streamStatus] == NSStreamStatusClosed)
     close((intptr_t)_loopID);
-  else
+  else if (NO == opening)
     shutdown((intptr_t)_loopID, SHUT_WR);
   [super close];
+  if (opening && _sibling)
+    [_sibling _schedule];	// It must now wait for the connection.
   _loopID = (void*)(intptr_t)-1;
 #endif
   _sock = INVALID_SOCKET;
@@ -3107,7 +3162,8 @@ setNonBlocking(SOCKET fd)
           myEvent = NSStreamEventOpenCompleted;
           _passive = YES;
           [self open];
-          // notify sibling
+          // notify sibling, even if our delegate has closed this stream
+          [_sibling _setPassive: YES];
           [_sibling open];
           [_sibling _sendEvent: myEvent];
         }

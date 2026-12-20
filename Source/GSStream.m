@@ -687,6 +687,12 @@ static RunLoopEventType typeForStream(NSStream *aStream)
         }
       else
         {
+	  if (NSStreamStatusOpening == _currentStatus)
+	    {
+	      /* Until now the run loops waited for the connection.
+	       */
+	      [self _unschedule];
+	    }
           _currentStatus = newStatus;
         }
     }
