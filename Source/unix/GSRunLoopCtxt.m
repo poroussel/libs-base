@@ -489,6 +489,7 @@ static void setPollfd(int fd, int event, GSRunLoopCtxtUnix *ctxt)
   /*
    * Trigger any watchers which are set up to for every runloop wait.
    */
+  completed = NO;
   count =  GSIArrayCount(_trigger);
   while (count-- > 0)
     {
@@ -519,6 +520,13 @@ static void setPollfd(int fd, int event, GSRunLoopCtxtUnix *ctxt)
 				   forMode: mode];
 	}
       GSPrivateNotifyASAP(mode);
+      if (completed == YES)
+	{
+	  /* A nested poll in this mode has done the job, and has changed
+	   * what we were looking at.
+	   */
+	  return YES;
+	}
     }
 
   /*
@@ -998,6 +1006,7 @@ selectFd(int fd, fd_set *set, int *fdEnd)
   /*
    * Trigger any watchers which are set up to for every runloop wait.
    */
+  completed = NO;
   count = GSIArrayCount(_trigger);
   while (count-- > 0)
     {
@@ -1028,6 +1037,13 @@ selectFd(int fd, fd_set *set, int *fdEnd)
 				   forMode: mode];
 	}
       GSPrivateNotifyASAP(mode);
+      if (completed == YES)
+	{
+	  /* A nested poll in this mode has done the job, and has changed
+	   * what we were looking at.
+	   */
+	  return YES;
+	}
     }
 
   /*

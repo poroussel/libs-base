@@ -1,3 +1,10 @@
+2026-12-20 Philippe Roussel <p.o.roussel@free.fr>
+
+	* Source/unix/GSRunLoopCtxt.m: Stop triggering watchers when a nested
+	run has done it.
+	* Tests/base/NSRunLoop/nested-triggers.m: Test a nested run from a
+	watcher.
+
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
 	* Source/NSDistributedNotificationCenter.m: Only use an observer
