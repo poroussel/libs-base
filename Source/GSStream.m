@@ -110,7 +110,12 @@ static RunLoopEventType typeForStream(NSStream *aStream)
 - (void) addStream: (NSStream*)aStream mode: (NSString*)mode
 {
   RunLoopEventType 	type = typeForStream(aStream);
-  void			*event = [aStream _loopID];
+  void			*event;
+
+  /* The streams of a pair have the same descriptor, so it must not be used
+   * to identify a trigger.
+   */
+  event = (ET_TRIGGER == type) ? (void*)aStream : [aStream _loopID];
 
   NSDebugMLLog(@"NSStream", @"%@ %@, %@ (type %d)", self, aStream, mode, type);
   [self addEvent: event
@@ -122,7 +127,12 @@ static RunLoopEventType typeForStream(NSStream *aStream)
 - (void) removeStream: (NSStream*)aStream mode: (NSString*)mode
 {
   RunLoopEventType 	type = typeForStream(aStream);
-  void			*event = [aStream _loopID];
+  void			*event;
+
+  /* The streams of a pair have the same descriptor, so it must not be used
+   * to identify a trigger.
+   */
+  event = (ET_TRIGGER == type) ? (void*)aStream : [aStream _loopID];
 
   NSDebugMLLog(@"NSStream", @"%@ %@, %@ (type %d)", self, aStream, mode, type);
   /* We may have added the stream more than once (eg if the stream -open
@@ -235,7 +245,10 @@ static RunLoopEventType typeForStream(NSStream *aStream)
       modes = (NSMutableArray*)NSMapGet(_loops, (void*)aRunLoop);
       if ([modes containsObject: mode])
 	{
-	  [self _removeFromRunLoop: aRunLoop forMode: mode];
+	  if (_scheduled)
+	    {
+	      [self _removeFromRunLoop: aRunLoop forMode: mode];
+	    }
 	  [modes removeObject: mode];
 	  if ([modes count] == 0)
 	    {
@@ -681,6 +694,13 @@ static RunLoopEventType typeForStream(NSStream *aStream)
   NSRunLoop		*k;
   NSMutableArray	*v;
 
+  if (NO == _scheduled)
+    {
+      /* Removing it could remove the other stream of a pair, which has the
+       * same descriptor.
+       */
+      return;
+    }
   enumerator = NSEnumerateMapTable(_loops);
   while (NSNextMapEnumeratorPair(&enumerator, (void **)(&k), (void**)&v))
     {

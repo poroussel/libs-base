@@ -1,5 +1,13 @@
 2026-12-20 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/GSStream.m: Do not mix up in the run loop the streams of a
+	pair, which have the same descriptor.
+	* Tests/base/NSStream/sameDescriptor.m: Test an error on both streams
+	of a pair.
+	* Tests/base/NSStream/stream_test.h: Helpers for the tests.
+
+2026-12-20 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/unix/GSRunLoopCtxt.m: Stop triggering watchers when a nested
 	run has done it.
 	* Tests/base/NSRunLoop/nested-triggers.m: Test a nested run from a
