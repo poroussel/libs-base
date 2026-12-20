@@ -1323,7 +1323,7 @@ static GSTLSDHParams            *paramsCurrent = nil;
           const char    *path;
           int           ret;
 
-          path = [dca gnutlsFileSystemRepresentation];
+          path = [ca gnutlsFileSystemRepresentation];
           ret = gnutls_certificate_set_x509_trust_file(c->certcred,
             path, GNUTLS_X509_FMT_PEM);
           if (ret < 0)

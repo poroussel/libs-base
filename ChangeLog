@@ -1,5 +1,10 @@
 2026-12-20 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/GSTLS.m: Load the authorities given by GSTLSCAFile.
+	* Tests/base/NSStream/tlsCAFile.m: Test a server with its own authority.
+
+2026-12-20 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/GSSocketStream.m: Report an error when TLS can not be set up.
 	* Tests/base/NSStream/tlsSetup.m: Test an unsupported level and an
 	unreadable certificate.
