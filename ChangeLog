@@ -1,5 +1,10 @@
 2026-12-20 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/GSSocketStream.m: Report the end of a TLS session.
+	* Tests/base/NSStream/tlsEnd.m: Test a session ended by the peer.
+
+2026-12-20 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/GSStream.m: ([GSStream -_schedule]) Ignore a closed stream.
 	* Tests/base/NSStream/tlsCloseOnOpen.m: Test closing a stream when
 	told that it is open.

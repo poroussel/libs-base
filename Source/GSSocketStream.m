@@ -989,6 +989,16 @@ static NSArray  *keys = nil;
 
   [self _beginCall];
   result = [session read: buffer length: len];
+  if (0 == result && [istream streamStatus] != NSStreamStatusAtEnd
+    && [istream streamStatus] != NSStreamStatusClosed
+    && [istream streamStatus] != NSStreamStatusError)
+    {
+      /* The TLS session was closed by the remote end, or with the output
+       * stream: nothing more will be read even if the connection is open.
+       */
+      [istream _setStatus: NSStreamStatusAtEnd];
+      [istream _sendEvent: NSStreamEventEndEncountered];
+    }
   [self _endCall];
   return result;
 }
