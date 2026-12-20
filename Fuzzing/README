@@ -38,6 +38,10 @@ commonly handle untrusted data:
                    from TCP connections and datagrams, its configuration files,
                    and what a server replies to it when used as a client; the
                    system calls are simulated, no socket is opened
+  fuzz_gdnc        the distributed notification server (Tools/gdnc.m, included):
+                   sequences of what its clients ask, which may fail or leave
+                   while being sent a notification; what they receive is
+                   checked against a model
   fuzz_cookie      NSHTTPCookie Set-Cookie/Set-Cookie2 parsing
   fuzz_url         NSURL (absolute and relative) and NSURLComponents
   fuzz_uritemplate GSURITemplate (RFC 6570) parsing and expansion

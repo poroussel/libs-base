@@ -150,6 +150,28 @@ putGdomapSeeds(void)
     [NSData dataWithBytes: servers length: sizeof(servers)]);
 }
 
+/* The notification server: see the harness for the operations. */
+static void
+putGdncSeeds(void)
+{
+  /* Two clients register, one observes a name and the other an object; one
+   * is suspended while notifications are posted, then resumed; one is
+   * unregistered. */
+  static const unsigned char	seq[] = { 0,
+    0x00, 0x18, 0x01, 2, 1, 4, 0x19, 1, 4, 2,
+    0x03, 0, 1, 2, 0x06, 1, 0x1b, 0, 1, 2, 0x1b, 0, 1, 4, 0x06, 0,
+    0x05, 0x80, 1, 4, 0x1f, 1 };
+  NSMutableData		*d = [NSMutableData dataWithBytes: seq
+						   length: sizeof(seq)];
+  int			mode;
+
+  for (mode = 0; mode < 4; mode++)
+    {
+      ((unsigned char*)[d mutableBytes])[0] = mode;
+      put(@"fuzz_gdnc", [NSString stringWithFormat: @"mode%d", mode], d);
+    }
+}
+
 int
 main(int argc, char **argv)
 {
@@ -159,6 +181,7 @@ main(int argc, char **argv)
 
   outDir = [NSString stringWithUTF8String: argc > 1 ? argv[1] : "corpus"];
   putGdomapSeeds();
+  putGdncSeeds();
   objs = [NSArray arrayWithObjects:
     @"hello",
     [NSString stringWithFormat: @"%C%C caf%C", 0x20ac, 0xd83d, 0xe9],
