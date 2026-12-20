@@ -699,8 +699,8 @@ NSString * const GSSOCKSRecvAddr = @"GSSOCKSRecvAddr";
   static NSString	*dsocks = nil;
   static BOOL		beenHere = NO;
   int			net;
-  struct sockaddr	sin;
-  struct sockaddr	lsin;
+  sockaddr_any	sin;
+  sockaddr_any	lsin;
   NSString		*lhost = nil;
   NSString		*shost = nil;
   NSString		*sport = nil;
@@ -752,7 +752,7 @@ NSString * const GSSOCKSRecvAddr = @"GSSOCKSRecvAddr";
 	{
 	  p = nil;
 	}
-      if (GSPrivateSockaddrSetup(lhost, 0, p, @"tcp", &lsin) == NO)
+      if (GSPrivateSockaddrSetup(lhost, 0, p, @"tcp", &lsin.s) == NO)
 	{
 	  NSLog(@"bad bind address specification");
 	  DESTROY(self);
@@ -799,13 +799,13 @@ NSString * const GSSOCKSRecvAddr = @"GSSOCKSRecvAddr";
       p = @"tcp";
     }
 
-  if (GSPrivateSockaddrSetup(a, 0, s, p, &sin) == NO)
+  if (GSPrivateSockaddrSetup(a, 0, s, p, &sin.s) == NO)
     {
       DESTROY(self);
       NSLog(@"bad address-service-protocol combination");
       return nil;
     }
-  [self setAddr: &sin];		// Store the address of the remote end.
+  [self setAddr: &sin.s];		// Store the address of the remote end.
 
   /*
    * Don't use SOCKS if we are contacting the local host.
@@ -822,7 +822,7 @@ NSString * const GSSOCKSRecvAddr = @"GSSOCKSRecvAddr";
     }
   if (shost != nil)
     {
-      if (GSPrivateSockaddrSetup(shost, 0, sport, p, &sin) == NO)
+      if (GSPrivateSockaddrSetup(shost, 0, sport, p, &sin.s) == NO)
 	{
 	  NSLog(@"bad SOCKS host-port combination");
 	  DESTROY(self);
@@ -830,7 +830,7 @@ NSString * const GSSOCKSRecvAddr = @"GSSOCKSRecvAddr";
 	}
     }
 
-  if ((net = socket(sin.sa_family, SOCK_STREAM, PF_UNSPEC)) == -1)
+  if ((net = socket(sin.s.sa_family, SOCK_STREAM, PF_UNSPEC)) == -1)
     {
       NSLog(@"unable to create socket - %@", [NSError _last]);
       DESTROY(self);
@@ -841,10 +841,10 @@ NSString * const GSSOCKSRecvAddr = @"GSSOCKSRecvAddr";
 
   if (lhost != nil)
     {
-      if (bind(net, &lsin, GSPrivateSockaddrLength(&lsin)) == -1)
+      if (bind(net, &lsin.s, GSPrivateSockaddrLength(&lsin.s)) == -1)
 	{
 	  NSLog(@"unable to bind to port %@ - %@",
-	    GSPrivateSockaddrName(&lsin), [NSError _last]);
+	    GSPrivateSockaddrName(&lsin.s), [NSError _last]);
 	  (void) close(net);
 	  DESTROY(self);
 	  return nil;
@@ -858,7 +858,7 @@ NSString * const GSSOCKSRecvAddr = @"GSSOCKSRecvAddr";
 
       isSocket = YES;
       [self setNonBlocking: YES];
-      if (connect(net, &sin, GSPrivateSockaddrLength(&sin)) == -1)
+      if (connect(net, &sin.s, GSPrivateSockaddrLength(&sin.s)) == -1)
 	{
 	  long	eno = GSNETERROR;
 
@@ -867,7 +867,7 @@ NSString * const GSSOCKSRecvAddr = @"GSSOCKSRecvAddr";
 	      NSError	*e = [NSError _systemError: eno];
 
 	      NSLog(@"unable to make socket connection to %@ - %@ (%d)",
-		GSPrivateSockaddrName(&sin), e, (int)[e code]);
+		GSPrivateSockaddrName(&sin.s), e, (int)[e code]);
 	      DESTROY(self);
 	      return nil;
 	    }
@@ -919,17 +919,17 @@ NSString * const GSSOCKSRecvAddr = @"GSSOCKSRecvAddr";
   int			status = 1;
 #endif
   int			net;
-  struct sockaddr	sin;
+  sockaddr_any	sin;
   unsigned int		size = sizeof(sin);
 
-  if (GSPrivateSockaddrSetup(a, 0, s, p, &sin) == NO)
+  if (GSPrivateSockaddrSetup(a, 0, s, p, &sin.s) == NO)
     {
       DESTROY(self);
       NSLog(@"bad address-service-protocol combination");
       return  nil;
     }
 
-  if ((net = socket(sin.sa_family, SOCK_STREAM, PF_UNSPEC)) == -1)
+  if ((net = socket(sin.s.sa_family, SOCK_STREAM, PF_UNSPEC)) == -1)
     {
       NSLog(@"unable to create socket - %@", [NSError _last]);
       DESTROY(self);
@@ -950,12 +950,12 @@ NSString * const GSSOCKSRecvAddr = @"GSSOCKSRecvAddr";
     }
 #endif
 
-  if (bind(net, &sin, GSPrivateSockaddrLength(&sin)) == -1)
+  if (bind(net, &sin.s, GSPrivateSockaddrLength(&sin.s)) == -1)
     {
       NSError	*e = [NSError _last];
 
       NSLog(@"unable to bind to port %@ - %@",
-	GSPrivateSockaddrName(&sin), e);
+	GSPrivateSockaddrName(&sin.s), e);
       (void) close(net);
       DESTROY(self);
       return nil;
@@ -971,7 +971,7 @@ NSString * const GSSOCKSRecvAddr = @"GSSOCKSRecvAddr";
       return nil;
     }
 
-  if (getsockname(net, &sin, &size) == -1)
+  if (getsockname(net, &sin.s, &size) == -1)
     {
       NSLog(@"unable to get socket name - %@", [NSError _last]);
       (void) close(net);
@@ -987,7 +987,7 @@ NSString * const GSSOCKSRecvAddr = @"GSSOCKSRecvAddr";
       acceptOK = YES;
       readOK = NO;
       writeOK = NO;
-      [self setAddr: &sin];
+      [self setAddr: &sin.s];
     }
   return self;
 }
@@ -2224,7 +2224,7 @@ NSString * const GSSOCKSRecvAddr = @"GSSOCKSRecvAddr";
   operation = [readInfo objectForKey: NotificationKey];
   if (operation == NSFileHandleConnectionAcceptedNotification)
     {
-      struct sockaddr	buf;
+      sockaddr_any	buf;
       int		desc;
       unsigned int	blen = sizeof(buf);
 
@@ -2235,7 +2235,7 @@ NSString * const GSSOCKSRecvAddr = @"GSSOCKSRecvAddr";
 	}
       else
 	{
-          desc = accept(descriptor, &buf, &blen);
+          desc = accept(descriptor, &buf.s, &blen);
 	}
       if (desc == -1)
 	{
@@ -2248,7 +2248,7 @@ NSString * const GSSOCKSRecvAddr = @"GSSOCKSRecvAddr";
       else
 	{ // Accept attempt completed.
 	  GSFileHandle		*h;
-	  struct sockaddr	sin;
+	  sockaddr_any	sin;
 	  unsigned int		size = sizeof(sin);
 
           [GSTcpTune tune: (void*)(intptr_t)desc with: nil];
@@ -2256,9 +2256,9 @@ NSString * const GSSOCKSRecvAddr = @"GSSOCKSRecvAddr";
 	  h = [[[self class] alloc] initWithFileDescriptor: desc
 					    closeOnDealloc: YES];
 	  h->isSocket = YES;
-	  if (getpeername(desc, &sin, &size) >= 0)
+	  if (getpeername(desc, &sin.s, &size) >= 0)
             {
-              [h setAddr: &sin];
+              [h setAddr: &sin.s];
             }
 	  [readInfo setObject: h
                        forKey: NSFileHandleNotificationFileHandleItem];
@@ -2493,16 +2493,16 @@ NSString * const GSSOCKSRecvAddr = @"GSSOCKSRecvAddr";
 - (NSString*) socketLocalAddress
 {
   NSString	*str = nil;
-  struct sockaddr sin;
+  sockaddr_any sin;
   unsigned	size = sizeof(sin);
 
-  if (getsockname(descriptor, &sin, &size) == -1)
+  if (getsockname(descriptor, &sin.s, &size) == -1)
     {
       NSLog(@"unable to get socket name - %@", [NSError _last]);
     }
   else
     {
-      str = GSPrivateSockaddrHost(&sin);
+      str = GSPrivateSockaddrHost(&sin.s);
     }
   return str;
 }
@@ -2510,16 +2510,16 @@ NSString * const GSSOCKSRecvAddr = @"GSSOCKSRecvAddr";
 - (NSString*) socketLocalService
 {
   NSString	*str = nil;
-  struct sockaddr sin;
+  sockaddr_any sin;
   unsigned	size = sizeof(sin);
 
-  if (getsockname(descriptor, &sin, &size) == -1)
+  if (getsockname(descriptor, &sin.s, &size) == -1)
     {
       NSLog(@"unable to get socket name - %@", [NSError _last]);
     }
   else
     {
-      str = [NSString stringWithFormat: @"%d", GSPrivateSockaddrPort(&sin)];
+      str = [NSString stringWithFormat: @"%d", GSPrivateSockaddrPort(&sin.s)];
     }
   return str;
 }

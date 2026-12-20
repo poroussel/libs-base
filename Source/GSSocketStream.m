@@ -398,6 +398,7 @@ GSPrivateSockaddrSetup(NSString *machine, uint16_t port,
 #if     defined(AF_INET6)
 	  struct sockaddr_in6	*addr6 = (struct sockaddr_in6*)(void*)sin;
 
+	  memset(addr6, '\0', sizeof(*addr6));
 	  sin->sa_family = AF_INET6;
 	  if (inet_pton(AF_INET6, p, &addr6->sin6_addr) <= 0)
 	    {

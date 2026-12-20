@@ -28,20 +28,6 @@
 
 #import "GSNetwork.h"
 
-typedef	union {
-  struct sockaddr	s;
-  struct sockaddr_in	i4;
-#ifdef	AF_INET6
-  struct sockaddr_in6	i6;
-#endif
-#ifndef	_WIN32
-  struct sockaddr_un	u;
-#endif
-#ifdef	HAVE_STRUCT_SOCKADDR_STORAGE
-  struct sockaddr_storage	m;
-#endif
-} sockaddr_any;
-
 #define	SOCKIVARS \
 { \
   id            _sibling;       /* For bidirectional traffic.  	*/\

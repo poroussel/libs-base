@@ -257,7 +257,7 @@ typedef enum {
   BOOL			valid;
   NSSocketPort		*recvPort;
   NSSocketPort		*sendPort;
-  struct sockaddr	sockAddr;	/* Far end of connection.	*/
+  sockaddr_any		sockAddr;	/* Far end of connection.	*/
   NSString		*defaultAddress;
 #if	defined(HAVE_GNUTLS)
   GSTLSSession		*session;	/* Session for encryption.	*/
@@ -681,7 +681,7 @@ static Class	runLoopClass;
       addr = [addrs objectAtIndex: addrNum++];
 
       if (NO == GSPrivateSockaddrSetup(addr,
-	[aPort portNumber], nil, nil, &sockAddr))
+	[aPort portNumber], nil, nil, &sockAddr.s))
 	{
 	  NSLog(@"bad address - '%@'", addr);
 	}
@@ -693,15 +693,15 @@ static Class	runLoopClass;
 	}
     }
 
-  if (connect(desc, (struct sockaddr*)&sockAddr,
-    GSPrivateSockaddrLength(&sockAddr)) == SOCKET_ERROR)
+  if (connect(desc, &sockAddr.s,
+    GSPrivateSockaddrLength(&sockAddr.s)) == SOCKET_ERROR)
     {
       long	eno = GSNETERROR;
 
       if (!GSWOULDBLOCK(eno))
 	{
 	  NSLog(@"unable to make connection to %@ - %@",
-	    GSPrivateSockaddrName(&sockAddr), [NSError _last]);
+	    GSPrivateSockaddrName(&sockAddr.s), [NSError _last]);
 	  if (addrNum < [addrs count])
 	    {
 	      BOOL	result;
@@ -798,7 +798,7 @@ static Class	runLoopClass;
 - (NSString*) description
 {
   return [NSString stringWithFormat: @"<Handle %p (%lld) to %@>",
-    self, (long long)desc, GSPrivateSockaddrName(&sockAddr)];
+    self, (long long)desc, GSPrivateSockaddrName(&sockAddr.s)];
 }
 
 - (int) descriptor
@@ -1361,7 +1361,7 @@ static Class	runLoopClass;
 	      if (cLength >= l)
 		{
 		  DESTROY(cData);
-		  ASSIGN(defaultAddress, GSPrivateSockaddrHost(&sockAddr));
+		  ASSIGN(defaultAddress, GSPrivateSockaddrHost(&sockAddr.s));
 		  NSDebugMLLog(@"GSTcpHandle",
 		    @"connect wrote %d bytes on %p", len, self);
 		  state = GS_H_CONNECTED;
@@ -1823,13 +1823,13 @@ static Class		tcpPortClass;
 #endif
 	  SOCKET desc;
 	  BOOL	addrOk = YES;
-	  struct sockaddr	sockaddr;
+	  sockaddr_any		sockaddr;
 
 	  /*
 	   * Creating a new port on the local host - so we must create a
 	   * listener socket to accept incoming connections.
 	   */
-	  addrOk = GSPrivateSockaddrSetup(addr, number, nil, nil, &sockaddr);
+	  addrOk = GSPrivateSockaddrSetup(addr, number, nil, nil, &sockaddr.s);
 
 	  /*
 	   * Need size of buffer for getsockbyname() later.
@@ -1841,7 +1841,7 @@ static Class		tcpPortClass;
 	      NSLog(@"Bad address (%@) specified for listening port", addr);
 	      DESTROY(port);
 	    }
-	  else if ((desc = socket(sockaddr.sa_family, SOCK_STREAM, PF_UNSPEC))
+	  else if ((desc = socket(sockaddr.s.sa_family, SOCK_STREAM, PF_UNSPEC))
 	    == INVALID_SOCKET)
 	    {
 	      NSLog(@"unable to create socket - %@", [NSError _last]);
@@ -1863,11 +1863,11 @@ static Class		tcpPortClass;
               DESTROY(port);
 	    }
 #endif
-	  else if (bind(desc, &sockaddr,
-	    GSPrivateSockaddrLength(&sockaddr)) == SOCKET_ERROR)
+	  else if (bind(desc, &sockaddr.s,
+	    GSPrivateSockaddrLength(&sockaddr.s)) == SOCKET_ERROR)
 	    {
 	      NSLog(@"unable to bind to port %@ - %@",
-		GSPrivateSockaddrName(&sockaddr), [NSError _last]);
+		GSPrivateSockaddrName(&sockaddr.s), [NSError _last]);
 	      (void) close(desc);
               DESTROY(port);
 	    }
@@ -1877,7 +1877,7 @@ static Class		tcpPortClass;
 	      (void) close(desc);
 	      DESTROY(port);
 	    }
-	  else if (getsockname(desc, (struct sockaddr*)&sockaddr,
+	  else if (getsockname(desc, &sockaddr.s,
 	    (OPTLEN*)&slen) == SOCKET_ERROR)
 	    {
 	      NSLog(@"unable to get socket name - %@", [NSError _last]);
@@ -1912,7 +1912,7 @@ static Class		tcpPortClass;
 	       * we did the 'bind' call.
 	       */
 	      port->listener = desc;
-	      port->portNum = GSPrivateSockaddrPort(&sockaddr);
+	      port->portNum = GSPrivateSockaddrPort(&sockaddr.s);
 #if	defined(_WIN32)
               port->eventListener = (WSAEVENT)CreateEvent(NULL,NO,NO,NULL);
               if (port->eventListener == WSA_INVALID_EVENT)
@@ -2417,10 +2417,10 @@ static Class		tcpPortClass;
   if (desc == listener)
 #endif
     {
-      struct sockaddr	sockAddr;
+      sockaddr_any	sockAddr;
       socklen_t size = sizeof(sockAddr);
 
-      desc = accept(listener, (struct sockaddr*)&sockAddr, (OPTLEN*)&size);
+      desc = accept(listener, &sockAddr.s, (OPTLEN*)&size);
       if (desc == INVALID_SOCKET)
         {
 	  NSDebugMLLog(@"NSPort", @"accept failed - handled in other thread?");
@@ -2446,7 +2446,7 @@ static Class		tcpPortClass;
 	   */
 	  handle = [GSTcpHandle handleWithDescriptor: desc];
 	  memcpy(&handle->sockAddr, &sockAddr, sizeof(sockAddr));
-	  ASSIGN(handle->defaultAddress, GSPrivateSockaddrHost(&sockAddr));
+	  ASSIGN(handle->defaultAddress, GSPrivateSockaddrHost(&sockAddr.s));
 	  [handle setState: GS_H_ACCEPT];
 #if	defined(HAVE_GNUTLS)
 	  {

@@ -99,6 +99,23 @@
 
 #import "GSPrivate.h" 
 
+/* Room for an address of any family: a struct sockaddr is too small for an
+ * IPv6 one.
+ */
+typedef	union {
+  struct sockaddr	s;
+  struct sockaddr_in	i4;
+#ifdef	AF_INET6
+  struct sockaddr_in6	i6;
+#endif
+#ifndef	_WIN32
+  struct sockaddr_un	u;
+#endif
+#ifdef	HAVE_STRUCT_SOCKADDR_STORAGE
+  struct sockaddr_storage	m;
+#endif
+} sockaddr_any;
+
 NSString*
 GSPrivateSockaddrHost(struct sockaddr *addr) GS_ATTRIB_PRIVATE;
 
@@ -111,6 +128,8 @@ GSPrivateSockaddrName(struct sockaddr *addr) GS_ATTRIB_PRIVATE;
 uint16_t
 GSPrivateSockaddrPort(struct sockaddr *addr) GS_ATTRIB_PRIVATE;
 
+/* Sets sin, which must have room for an address of any family.
+ */
 BOOL
 GSPrivateSockaddrSetup(NSString *machine, uint16_t port, NSString *service,
   NSString *protocol, struct sockaddr *sin) GS_ATTRIB_PRIVATE;

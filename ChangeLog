@@ -1,5 +1,15 @@
 2026-12-20 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/GSNetwork.h:
+	* Source/GSSocketStream.h:
+	* Source/GSSocketStream.m:
+	* Source/GSFileHandle.m:
+	* Source/NSSocketPort.m: Use variables large enough for IPv6 addresses,
+	and set every field of these.
+	* Tests/base/NSFileHandle/ipv6.m: Test file handles with IPv6 addresses.
+
+2026-12-20 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/GSSocketStream.m: (GSPrivateSockaddrHost) Fix IPv6 addresses.
 	* Tests/base/NSStream/ipv6.m: Test the addresses of an IPv6 connection.
 
