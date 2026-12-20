@@ -1,5 +1,13 @@
 2026-12-20 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/GSStream.m: ([GSStream -_setStatus:]) Do not change the
+	status of a stream which was closed or has an error.
+	* Source/GSSocketStream.m: Do not read or write after an error.
+	* Tests/base/NSStream/statusFinal.m: Test using streams after an error
+	or a close.
+
+2026-12-20 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/GSStream.m: Do not mix up in the run loop the streams of a
 	pair, which have the same descriptor.
 	* Tests/base/NSStream/sameDescriptor.m: Test an error on both streams

@@ -511,6 +511,10 @@ static RunLoopEventType typeForStream(NSStream *aStream)
 - (void) _recordError: (NSError*)anError
 {
   NSDebugMLLog(@"NSStream", @"%@ - %@", self, anError);
+  if (NSStreamStatusClosed == _currentStatus)
+    {
+      return;	// Nothing can fail any more.
+    }
   ASSIGN(_lastError, anError);
   [self _setStatus: NSStreamStatusError];
 }
@@ -660,6 +664,16 @@ static RunLoopEventType typeForStream(NSStream *aStream)
 
 - (void) _setStatus: (NSStreamStatus)newStatus
 {
+  if (NSStreamStatusClosed == _currentStatus
+    || (NSStreamStatusError == _currentStatus
+      && newStatus != NSStreamStatusClosed))
+    {
+      /* These are final.  The stream of a pair must not be seen as not closed
+       * when the other one fails, and an error changes how the stream is
+       * scheduled, so it would not be removed from the run loops.
+       */
+      return;
+    }
   if (_currentStatus != newStatus)
     {
       if (NSStreamStatusError == newStatus && NSCountMapTable(_loops) > 0)

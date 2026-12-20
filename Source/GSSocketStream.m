@@ -2364,6 +2364,10 @@ setNonBlocking(SOCKET fd)
     {
       return 0;
     }
+  if ([self streamStatus] == NSStreamStatusError)
+    {
+      return -1;	// The status must not change.
+    }
   if ([self streamStatus] == NSStreamStatusAtEnd)
     {
       readLen = 0;
@@ -2671,6 +2675,10 @@ setNonBlocking(SOCKET fd)
   if ([self streamStatus] == NSStreamStatusClosed)
     {
       return 0;
+    }
+  if ([self streamStatus] == NSStreamStatusError)
+    {
+      return -1;	// The status must not change.
     }
   if ([self streamStatus] == NSStreamStatusAtEnd)
     {
