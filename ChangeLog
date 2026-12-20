@@ -1,5 +1,11 @@
 2026-12-20 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/GSSocketStream.m: Report a fatal TLS error when reading.
+	* Tests/base/NSStream/tlsReadError.m: Test reading a record which was
+	altered.
+
+2026-12-20 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/GSSocketStream.m: Report the end of a TLS session.
 	* Tests/base/NSStream/tlsEnd.m: Test a session ended by the peer.
 

@@ -824,6 +824,23 @@ static NSArray  *keys = nil;
   [session disconnect: NO];
 }
 
+/* Records a failed read or write as an error on its stream.
+ */
+- (void) failed: (NSStream*)stream problem: (NSString*)problem
+{
+  if ([stream streamStatus] != NSStreamStatusError)
+    {
+      if ([session problem] != nil)
+	{
+	  problem = [session problem];
+	}
+      [stream _recordError: [NSError errorWithDomain: NSCocoaErrorDomain
+	code: 0
+	userInfo: [NSDictionary dictionaryWithObject: problem
+	  forKey: NSLocalizedDescriptionKey]]];
+    }
+}
+
 /* Records a failed handshake as an error on both streams, so that neither
  * is reported as open.
  */
@@ -986,9 +1003,11 @@ static NSArray  *keys = nil;
 - (NSInteger) read: (uint8_t *)buffer maxLength: (NSUInteger)len
 {
   NSInteger     result;
+  int		eno;
 
   [self _beginCall];
   result = [session read: buffer length: len];
+  eno = errno;
   if (0 == result && [istream streamStatus] != NSStreamStatusAtEnd
     && [istream streamStatus] != NSStreamStatusClosed
     && [istream streamStatus] != NSStreamStatusError)
@@ -998,6 +1017,14 @@ static NSArray  *keys = nil;
        */
       [istream _setStatus: NSStreamStatusAtEnd];
       [istream _sendEvent: NSStreamEventEndEncountered];
+    }
+  else if (result < 0 && EAGAIN != eno && EINTR != eno
+    && NO == handshake && istream != nil
+    && [istream streamStatus] != NSStreamStatusAtEnd)
+    {
+      /* A fatal error: nothing more can be read.
+       */
+      [self failed: istream problem: @"TLS read failure"];
     }
   [self _endCall];
   return result;
@@ -1120,20 +1147,7 @@ static NSArray  *keys = nil;
 	   */
 	  if (0 == offset && EAGAIN != errno && EINTR != errno)
 	    {
-	      if ([ostream streamStatus] != NSStreamStatusError)
-		{
-		  NSString	*problem = [session problem];
-
-		  if (nil == problem)
-		    {
-		      problem = @"TLS write failure";
-		    }
-		  [ostream _recordError: [NSError
-		    errorWithDomain: NSCocoaErrorDomain
-		    code: 0
-		    userInfo: [NSDictionary dictionaryWithObject: problem
-		      forKey: NSLocalizedDescriptionKey]]];
-		}
+	      [self failed: ostream problem: @"TLS write failure"];
 	      offset = -1;
 	    }
 	  break;
