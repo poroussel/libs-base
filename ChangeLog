@@ -1,5 +1,11 @@
 2026-12-20 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/GSSocketStream.m: ([GSTcpTune +tune:with:]) Use the value of
+	GSTcpLinger given for the stream.
+	* Tests/base/NSStream/linger.m: Test the value set for the socket.
+
+2026-12-20 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/GSNetwork.h:
 	* Source/GSSocketStream.h:
 	* Source/GSSocketStream.m:

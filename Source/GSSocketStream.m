@@ -211,7 +211,7 @@ static int	tuneSndBuf = 0;
       struct linger     l;
 
       l.l_onoff = 1;
-      l.l_linger = tuneLinger;
+      l.l_linger = value;
       if (setsockopt(desc, SOL_SOCKET, SO_LINGER, (char *)&l, sizeof(l)) < 0)
         {
           NSLog(@"Failed to set GSTcpLinger for %d to %d: %@",
