@@ -42,6 +42,10 @@
 
 #import "GNUstepBase/GSTLS.h"
 
+#ifndef	INET6_ADDRSTRLEN
+#define	INET6_ADDRSTRLEN	46
+#endif
+
 #ifndef SHUT_RD
 # ifdef  SD_RECEIVE
 #   define SHUT_RD      SD_RECEIVE
@@ -306,14 +310,14 @@ GSPrivateIsAddress(NSString *host)
 NSString *
 GSPrivateSockaddrHost(struct sockaddr *addr)
 {
-  char		buf[40];
+  char		buf[INET6_ADDRSTRLEN];
 
 #if     defined(AF_INET6)
   if (AF_INET6 == addr->sa_family)
     {
       struct sockaddr_in6	*addr6 = (struct sockaddr_in6*)(void*)addr;
 
-      inet_ntop(AF_INET, &addr6->sin6_addr, buf, sizeof(buf));
+      inet_ntop(AF_INET6, &addr6->sin6_addr, buf, sizeof(buf));
       return [NSString stringWithUTF8String: buf];
     }
 #endif

@@ -1,5 +1,10 @@
 2026-12-20 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Source/GSSocketStream.m: (GSPrivateSockaddrHost) Fix IPv6 addresses.
+	* Tests/base/NSStream/ipv6.m: Test the addresses of an IPv6 connection.
+
+2026-12-20 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Source/GSTLS.m: Load the authorities given by GSTLSCAFile.
 	* Tests/base/NSStream/tlsCAFile.m: Test a server with its own authority.
 
