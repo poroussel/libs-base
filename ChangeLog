@@ -1,5 +1,10 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Tools/gdnc.m: Refuse arguments which are not strings or data.
+	* Tests/base/gdnc/arguments.m: Test arguments of other classes.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Tools/gdnc.m: ([GDNCServer -removeObserver:]) Forget names and objects
 	which are no longer observed.
 	* Tests/base/gdnc/names.m: Test that names are forgotten.

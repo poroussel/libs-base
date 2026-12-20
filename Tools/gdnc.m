@@ -330,6 +330,21 @@ ihandler(int sig)
 @end
 
 
+/* What clients send is kept and used as a key, so raise an exception (which
+ * is returned to the client) unless it is nil or of the expected class.  The
+ * class is not asked from the object, which could be a proxy for one of the
+ * client, and call it.
+ */
+static void
+checkClass(id object, Class expected)
+{
+  if (object != nil && NO == GSObjCIsKindOf(object_getClass(object), expected))
+    {
+      [NSException raise: NSInvalidArgumentException
+		  format: @"%@ expected", NSStringFromClass(expected)];
+    }
+}
+
 @interface	GDNCServer : NSObject <GDNCProtocol>
 {
   NSConnection		*conn;
@@ -584,10 +599,18 @@ ihandler(int sig)
   GDNCObserver	*obs;
   NSConnection	*connection;
 
+  checkClass(aSelector, [NSString class]);
+  checkClass(notificationName, [NSString class]);
+  checkClass(anObject, [NSString class]);
   if (debugging)
     NSLog(@"Adding observer %llu for %@ %@",
       (unsigned long long)anObserver, notificationName, anObject);
 
+  if (aSelector == nil)
+    {
+      [NSException raise: NSInvalidArgumentException
+		  format: @"No selector for new observer"];
+    }
   connection = [(NSDistantObject*)client connectionForProxy];
   clients = (NSMapTable*)NSMapGet(connections, connection);
   if (clients == 0)
@@ -787,6 +810,9 @@ ihandler(int sig)
   unsigned		pos;
   GDNCNotification	*notification;
 
+  checkClass(notificationName, [NSString class]);
+  checkClass(notificationObject, [NSString class]);
+  checkClass(d, [NSData class]);
   byName = [observersForNames objectForKey: notificationName];
   byObject = [observersForObjects objectForKey: notificationObject];
   /*
@@ -1006,6 +1032,8 @@ ihandler(int sig)
 		 object: (NSString*)notificationObject
 		    for: (id<GDNCClient>)client
 {
+  checkClass(notificationName, [NSString class]);
+  checkClass(notificationObject, [NSString class]);
   if (anObserver == 0)
     {
       if (notificationName == nil)
