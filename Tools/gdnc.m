@@ -1249,7 +1249,7 @@ main(int argc, char** argv, char** env)
 	  DESTROY(t);
 	}
       NS_ENDHANDLER
-      exit(EXIT_FAILURE);
+      exit(EXIT_SUCCESS);
     }
   RELEASE(pool);
 

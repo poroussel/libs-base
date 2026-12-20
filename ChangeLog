@@ -1,5 +1,10 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Tools/gdnc.m: Report success when started in the background.
+	* Tests/base/gdnc/status.m: Test the exit status.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Tools/gdnc.m: ([GDNCServer -deliverPending]) Keep the client while
 	it is sent a notification.
 	* Tests/base/gdnc/lifetime.m: Test a client unregistered while it is
