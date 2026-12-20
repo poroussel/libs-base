@@ -376,6 +376,8 @@ checkClass(id object, Class expected)
 
 - (void) deliverPending;
 
+- (void) deliverQueuedTo: (GDNCClient*)client;
+
 - (void) removeObserver: (GDNCObserver*)observer;
 
 - (void) removeObserversForClients: (NSMapTable*)clients;
@@ -862,7 +864,8 @@ checkClass(id object, Class expected)
     {
       GDNCObserver	*obs = [observers objectAtIndex: pos - 1];
 
-      if (obs->client->suspended == NO || deliverImmediately == YES)
+      if (obs->client->suspended == NO || deliverImmediately == YES
+	|| obs->behavior == NSNotificationSuspensionBehaviorDeliverImmediately)
 	{
 	  [obs->queue addObject: notification];
 	}
@@ -879,9 +882,6 @@ checkClass(id object, Class expected)
 	      case NSNotificationSuspensionBehaviorHold:
 		[obs->queue addObject: notification];
 		break;
-	      case NSNotificationSuspensionBehaviorDeliverImmediately:
-		[obs->queue addObject: notification];
-		break;
 	    }
 	}
     }
@@ -894,13 +894,42 @@ checkClass(id object, Class expected)
     {
       GDNCObserver	*obs = [observers objectAtIndex: pos - 1];
 
-      if ((obs->client->suspended == NO || deliverImmediately == YES)
+      if (obs->client->suspended == NO)
+	{
+	  if ([pending indexOfObjectIdenticalTo: obs] == NSNotFound)
+	    {
+	      [pending addObject: obs];
+	    }
+	}
+      else if (deliverImmediately == YES
+	|| obs->behavior == NSNotificationSuspensionBehaviorDeliverImmediately)
+	{
+	  /* As if the client was resumed, then suspended again.
+	   */
+	  [self deliverQueuedTo: obs->client];
+	}
+    }
+  [self deliverPending];
+}
+
+/* Adds the observers of a client which have notifications in their queue to
+ * those to be sent them by -deliverPending.
+ */
+- (void) deliverQueuedTo: (GDNCClient*)client
+{
+  NSUInteger	count = [client->observers count];
+  NSUInteger	pos;
+
+  for (pos = 0; pos < count; pos++)
+    {
+      GDNCObserver	*obs = [client->observers objectAtIndex: pos];
+
+      if ([obs->queue count] > 0
 	&& [pending indexOfObjectIdenticalTo: obs] == NSNotFound)
 	{
 	  [pending addObject: obs];
 	}
     }
-  [self deliverPending];
 }
 
 - (void) deliverPending
@@ -1089,6 +1118,11 @@ checkClass(id object, Class expected)
 		  format: @"setSuspended: with unregistered client"];
     }
   info->suspended = flag;
+  if (flag == NO)
+    {
+      [self deliverQueuedTo: info];
+      [self deliverPending];
+    }
 }
 
 - (void) unregisterClient: (id<GDNCClient>)client

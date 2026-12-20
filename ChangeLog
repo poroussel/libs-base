@@ -1,5 +1,12 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Tools/gdnc.m: ([GDNCServer -setSuspended:for:]) Send what is queued
+	when a client is resumed, and honour
+	NSNotificationSuspensionBehaviorDeliverImmediately.
+	* Tests/base/gdnc/suspended.m: Test notifications to a suspended client.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Tools/gdnc.m: ([GDNCServer -removeObserver:name:object:for:])
 	Without an observer, remove those of the client for a name too, and
 	not those of other clients.
