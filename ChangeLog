@@ -1,5 +1,13 @@
 2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
 
+	* Tools/gdnc.m: ([GDNCServer -removeObserver:name:object:for:])
+	Without an observer, remove those of the client for a name too, and
+	not those of other clients.
+	* Source/NSDistributedNotificationCenter.m: Document it.
+	* Tests/base/gdnc/removeNil.m: Test removing without an observer.
+
+2026-12-19 Philippe Roussel <p.o.roussel@free.fr>
+
 	* Tools/gdnc.m: Refuse arguments which are not strings or data.
 	* Tests/base/gdnc/arguments.m: Test arguments of other classes.
 

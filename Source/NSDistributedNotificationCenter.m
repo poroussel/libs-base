@@ -518,7 +518,9 @@ static gs_mutex_t 			classLock = GS_MUTEX_INIT_STATIC;
 }
 
 /**
- * Removes the observer from the center.
+ * Removes the observer from the center.<br />
+ * If anObserver is nil, removes all the observers of this process for the
+ * name and object.  A nil name or object matches any.
  */
 - (void) removeObserver: (id)anObserver
 		   name: (NSString*)notificationName

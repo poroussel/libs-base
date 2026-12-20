@@ -1032,113 +1032,39 @@ checkClass(id object, Class expected)
 		 object: (NSString*)notificationObject
 		    for: (id<GDNCClient>)client
 {
+  NSMapTable	*table;
+  GDNCClient	*info;
+
   checkClass(notificationName, [NSString class]);
   checkClass(notificationObject, [NSString class]);
-  if (anObserver == 0)
+  /*
+   *	The observers are those of this client: the observer is an address
+   *	in its process, and one process must not remove the observers of
+   *	the others when it gives none.
+   */
+  table = NSMapGet(connections,
+    [(NSDistantObject*)client connectionForProxy]);
+  if (table == 0)
     {
-      if (notificationName == nil)
-	{
-	  NSMutableArray	*observers;
-
-	  /*
-	   *	No notification name - so remove all with matching object.
-	   */
-	  observers = [observersForObjects objectForKey: notificationObject];
-	  while ([observers count] > 0)
-	    {
-	      GDNCObserver	*obs;
-
-	      obs = [observers objectAtIndex: 0];
-	      [self removeObserver: obs];
-	    }
-	}
-      else if (notificationObject == nil)
-	{
-	  NSMutableArray	*observers;
-
-	  /*
-	   *	No notification object - so remove all with matching name.
-	   */
-	  observers = [observersForObjects objectForKey: notificationName];
-	  while ([observers count] > 0)
-	    {
-	      GDNCObserver	*obs;
-
-	      obs = [observers objectAtIndex: 0];
-	      [self removeObserver: obs];
-	    }
-	}
-      else
-	{
-	  NSMutableArray	*byName;
-	  NSMutableArray	*byObject;
-	  unsigned		pos;
-
-	  /*
-	   *	Remove observers that match both name and object.
-	   */
-	  byName = [observersForObjects objectForKey: notificationName];
-	  byObject = [observersForObjects objectForKey: notificationName];
-	  for (pos = [byName count]; pos > 0; pos--)
-	    {
-	      GDNCObserver	*obs;
-
-	      obs = [byName objectAtIndex: pos - 1];
-	      if ([byObject indexOfObjectIdenticalTo: obs] != NSNotFound)
-		{
-		  [self removeObserver: obs];
-		}
-	    }
-	  for (pos = [byObject count]; pos > 0; pos--)
-	    {
-	      GDNCObserver	*obs;
-
-	      obs = [byObject objectAtIndex: pos - 1];
-	      if ([byName indexOfObjectIdenticalTo: obs] != NSNotFound)
-		{
-		  [self removeObserver: obs];
-		}
-	    }
-	}
+      [NSException raise: NSInternalInconsistencyException
+		  format: @"removeObserver with unknown connection"];
     }
-  else
+  info = (GDNCClient*)NSMapGet(table, client);
+  if (info != nil)
     {
-      NSMapTable	*table;
-      GDNCClient	*info;
+      unsigned	pos = [info->observers count];
 
-      /*
-       *	If an observer object (as an unsigned) was specified then
-       *	the observer MUST be from this client - so we can look
-       *	through the per-client list of objects.
-       */
-      table = NSMapGet(connections,
-		[(NSDistantObject*)client connectionForProxy]);
-      if (table == 0)
+      while (pos > 0)
 	{
-	  [NSException raise: NSInternalInconsistencyException
-		      format: @"removeObserver with unknown connection"];
-	}
-      info = (GDNCClient*)NSMapGet(table, client);
-      if (info != nil)
-	{
-	  unsigned	pos = [info->observers count];
+	  GDNCObserver	*obs = [info->observers objectAtIndex: --pos];
 
-	  while (pos > 0)
+	  if ((anObserver == 0 || obs->observer == anObserver)
+	    && (notificationName == nil
+	      || [notificationName isEqual: obs->notificationName])
+	    && (notificationObject == nil
+	      || [notificationObject isEqual: obs->notificationObject]))
 	    {
-	      GDNCObserver	*obs = [info->observers objectAtIndex: --pos];
-
-	      if (obs->observer == anObserver)
-		{
-		  if (notificationName == nil ||
-			[notificationName isEqual: obs->notificationName])
-		    {
-		      if (notificationObject == nil ||
-			[notificationObject isEqual: obs->notificationObject])
-			{
-			  [self removeObserver: obs];
-			}
-		    }
-		}
+	      [self removeObserver: obs];
 	    }
 	}
     }
